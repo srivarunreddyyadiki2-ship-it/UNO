@@ -8,6 +8,13 @@ class UNOGame {
     
     // DOM Elements
     this.welcomeScreen = document.getElementById('welcomeScreen');
+    this.setupScreen = document.getElementById('setupScreen');
+    this.nameInputs = document.getElementById('nameInputs');
+    this.countButtons = document.querySelectorAll('.count-btn');
+    this.btnStartGame = document.getElementById('btnStartGame');
+    this.btnSetupBack = document.getElementById('btnSetupBack');
+    this.playerCount = 0;
+    this.playerNames = [];
     this.gameScreen = document.getElementById('gameScreen');
     this.gameOverScreen = document.getElementById('gameOverScreen');
     this.topCardPanel = document.getElementById('topCardPanel');
@@ -18,6 +25,7 @@ class UNOGame {
     this.handPanel = document.getElementById('handPanel');
     this.actionButtons = document.getElementById('actionButtons');
     this.drawPilePanel = document.getElementById('drawPilePanel');
+    this.btnNext = document.getElementById('btnNext');
     this.btnUno = document.getElementById('btnUno');
     this.btnCatchUno = document.getElementById('btnCatchUno');
     this.btnMainMenu = document.getElementById('btnMainMenu');
@@ -31,7 +39,15 @@ class UNOGame {
 
   init() {
     // Welcome screen buttons
-    document.getElementById('btnNewGame').addEventListener('click', () => this.showPromptForName());
+    document.getElementById('btnNewGame').addEventListener('click', () => this.showSetup());
+    this.countButtons.forEach((btn) => {
+      btn.addEventListener('click', () => this.selectPlayerCount(Number(btn.dataset.count)));
+    });
+    this.btnStartGame.addEventListener('click', () => this.startFromSetup());
+    this.btnSetupBack.addEventListener('click', () => {
+      this.setupScreen.classList.remove('active');
+      this.welcomeScreen.classList.add('active');
+    });
     document.getElementById('btnHowTo').addEventListener('click', () => this.showHowToPlay());
     document.getElementById('btnExit').addEventListener('click', () => window.close());
     
@@ -44,13 +60,52 @@ class UNOGame {
     this.btnMainMenu2.addEventListener('click', () => this.goToMainMenu2());
   }
 
-  showPromptForName() {
-    const name1 = prompt('Enter player 1 name:');
-    if (!name1) return;
-    const name2 = prompt('Enter player 2 name:');
-    if (!name2) return;
-    this.playerNames = [name1.trim(), name2.trim()];
-    this.playerName = name1.trim();
+  showSetup() {
+    this.welcomeScreen.classList.remove('active');
+    this.setupScreen.classList.add('active');
+    this.playerCount = 0;
+    this.countButtons.forEach((btn) => btn.classList.remove('selected'));
+    this.nameInputs.innerHTML = '';
+    this.btnStartGame.disabled = true;
+  }
+
+  selectPlayerCount(count) {
+    // Keep names that were already typed.
+    const oldInputs = this.nameInputs.querySelectorAll('input');
+    const oldNames = Array.from(oldInputs).map((input) => input.value);
+    this.playerCount = count;
+    this.countButtons.forEach((btn) => {
+      btn.classList.toggle('selected', Number(btn.dataset.count) === count);
+    });
+    this.nameInputs.innerHTML = '';
+    for (let i = 0; i < count; i++) {
+      const input = document.createElement('input');
+      input.type = 'text';
+      input.placeholder = `Player ${i + 1} name`;
+      input.value = oldNames[i] || '';
+      input.addEventListener('input', () => this.updateStartButton());
+      this.nameInputs.appendChild(input);
+    }
+    this.updateStartButton();
+  }
+
+  updateStartButton() {
+    const inputs = Array.from(this.nameInputs.querySelectorAll('input'));
+    const allFilled = this.playerCount >= 2 && inputs.length === this.playerCount &&
+      inputs.every((input) => input.value.trim().length > 0);
+    this.btnStartGame.disabled = !allFilled;
+  }
+
+  startFromSetup() {
+    const inputs = Array.from(this.nameInputs.querySelectorAll('input'));
+    if (this.playerCount < 2 || inputs.length !== this.playerCount) return;
+    const names = inputs.map((input) => input.value.trim());
+    if (names.some((name) => !name)) {
+      alert('Please enter a name for every player.');
+      return;
+    }
+    this.playerNames = names;
+    this.playerName = names[0];
     this.connectToServer();
   }
 
@@ -83,6 +138,10 @@ class UNOGame {
         this.updateAfterCardPlay(msg.result, msg.state);
         break;
       case 'card_drawn':
+        if (msg.result && msg.result.error) {
+          alert(msg.result.error);
+          break;
+        }
         this.updateAfterDraw(msg.result, msg.state);
         break;
       case 'colour_chosen':
@@ -192,8 +251,11 @@ class UNOGame {
     this.renderTopCard(state.topDiscard);
     this.renderHand(state);
     this.enablePlayButtons(state.status === 'IN_PROGRESS');
-    if (state.status === 'IN_PROGRESS' && state.hand && state.hand.length === 1) {
-      this.turnLabel.textContent += ' - Say UNO within 5 seconds!';
+    const unoPending = state.status === 'IN_PROGRESS' && state.unoPendingIndex >= 0;
+    this.btnUno.disabled = !unoPending;
+    this.btnNext.disabled = !(state.status === 'IN_PROGRESS' && state.hasDrawn);
+    if (unoPending && state.players && state.players[state.unoPendingIndex]) {
+      this.turnLabel.textContent += ` - ${state.players[state.unoPendingIndex].name}, say UNO within 5 seconds!`;
     }
   }
 
@@ -291,7 +353,16 @@ class UNOGame {
 
   drawCard() {
     if (!this.state || this.state.status !== 'IN_PROGRESS') return;
+    if (this.state.hasDrawn) {
+      alert('You already drew a card. Play a card or press Next.');
+      return;
+    }
     this.send({ type: 'draw_card' });
+  }
+
+  keepDrawnCard() {
+    if (!this.state || this.state.status !== 'IN_PROGRESS' || !this.state.hasDrawn) return;
+    this.send({ type: 'keep_drawn' });
   }
 
   declareUno() {

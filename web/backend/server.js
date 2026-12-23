@@ -163,6 +163,10 @@ function handleWsMessage(ws, msg) {
       const room = rooms.get(msg.roomCode);
       if (!room || !room.game) return;
       const result = room.game.drawCardForCurrent();
+      if (result.error) {
+        ws.send(JSON.stringify({ type: 'error', message: result.error }));
+        return;
+      }
       broadcastRoom(msg.roomCode, { type: 'card_drawn', result, state: room.game.getGameState() });
       break;
     }
@@ -177,13 +181,17 @@ function handleWsMessage(ws, msg) {
       const room = rooms.get(msg.roomCode);
       if (!room || !room.game) return;
       const result = room.game.keepDrawnCard();
+      if (result.error) {
+        ws.send(JSON.stringify({ type: 'error', message: result.error }));
+        return;
+      }
       broadcastRoom(msg.roomCode, { type: 'drawn_kept', result, state: room.game.getGameState() });
       break;
     }
     case 'declare_uno': {
       const room = rooms.get(msg.roomCode);
       if (!room || !room.game) return;
-      const playerIndex = room.game.currentPlayerIndex;
+      const playerIndex = room.game.unoPendingIndex >= 0 ? room.game.unoPendingIndex : room.game.currentPlayerIndex;
       const result = room.game.declareUno(playerIndex);
       broadcastRoom(msg.roomCode, { type: 'uno_declared', playerIndex, result });
       break;

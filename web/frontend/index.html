@@ -19,11 +19,31 @@
       </div>
     </div>
 
+    <!-- Player Setup Screen -->
+    <div id="setupScreen" class="screen">
+      <h2>Choose Number of Players</h2>
+      <div class="count-buttons">
+        <button class="count-btn" data-count="2">2 Players</button>
+        <button class="count-btn" data-count="3">3 Players</button>
+        <button class="count-btn" data-count="4">4 Players</button>
+      </div>
+      <div id="nameInputs" class="name-inputs"></div>
+      <div class="buttons">
+        <button id="btnStartGame" class="btn-primary" disabled>Start Game</button>
+        <button id="btnSetupBack" class="btn-secondary">Back</button>
+      </div>
+    </div>
+
     <!-- Game Screen -->
     <div id="gameScreen" class="screen">
-      <!-- Top Card -->
-      <div id="topCardPanel" class="top-card-panel">
-        <div id="topCardLabel" class="card-label"></div>
+      <!-- Top Card and Draw Pile -->
+      <div class="table-area">
+        <div id="topCardPanel" class="top-card-panel">
+          <div id="topCardLabel" class="card-label"></div>
+        </div>
+        <!-- Draw pile (click to draw) -->
+        <div id="drawPilePanel" class="draw-pile-panel" onclick="game.drawCard()"></div>
+        <button id="btnNext" class="next-btn" onclick="game.keepDrawnCard()">Next</button>
       </div>
 
       <!-- Turn Indicator -->
@@ -38,8 +58,6 @@
       <!-- Hand -->
       <div id="handPanel" class="hand-panel"></div>
 
-      <!-- Draw pile (click to draw) -->
-      <div id="drawPilePanel" class="draw-pile-panel" onclick="game.drawCard()"></div>
       <!-- Action Buttons -->
       <div id="actionButtons" class="action-buttons">
         <button id="btnUno" class="action-btn">Say UNO</button>

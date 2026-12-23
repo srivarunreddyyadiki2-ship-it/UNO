@@ -90,6 +90,7 @@ class Game {
     this.unoTimer = null;
     this.onUpdate = onUpdate;
     this.pendingNextIndex = null;
+    this.hasDrawn = false;
     this.pendingSkip = false;
     this.pendingDrawCount = 0;
     this.winner = null;
@@ -153,6 +154,7 @@ class Game {
     player.hand.splice(handIndex, 1);
     this.discardPile.push(card);
     this.moveCount++;
+    this.hasDrawn = false;
 
     // Check win
     if (player.hand.length === 0) {
@@ -240,15 +242,23 @@ class Game {
 
   drawCardForCurrent() {
     if (this.status !== 'IN_PROGRESS') return { error: 'Not in progress.' };
+    if (this.hasDrawn) return { error: 'You already drew a card. Play a card or press Next.' };
     const player = this.players[this.currentPlayerIndex];
     const drawn = this.drawCard(this.currentPlayerIndex);
     player.hand.push(drawn);
 
-    // Always store the drawn card in the player's hand, even if playable.
-    // The player may draw a card even if they have a playable card.
-    // Advance turn after drawing.
-    this.currentPlayerIndex = nextPlayerIndex(this.currentPlayerIndex, this.direction, this.players.length);
-    return { drawn, playable: isPlayable(drawn, this.activeColor, this.getTopDiscard()) };
+    const playable = isPlayable(drawn, this.activeColor, this.getTopDiscard());
+    // Check all cards in the hand, not only the drawn card.
+    const canPlayAny = player.hand.some((c) => isPlayable(c, this.activeColor, this.getTopDiscard()));
+    if (canPlayAny) {
+      // The player may play any playable card or press Next to keep them.
+      // The turn stays with this player until then.
+      this.hasDrawn = true;
+    } else {
+      // No card in the hand can be played, so the turn passes at once.
+      this.currentPlayerIndex = nextPlayerIndex(this.currentPlayerIndex, this.direction, this.players.length);
+    }
+    return { drawn, playable, canPlayAny };
   }
 
   playDrawnCard() {
@@ -263,7 +273,8 @@ class Game {
   }
 
   keepDrawnCard() {
-    this.status = 'IN_PROGRESS';
+    if (!this.hasDrawn) return { error: 'Draw a card first.' };
+    this.hasDrawn = false;
     this.currentPlayerIndex = nextPlayerIndex(this.currentPlayerIndex, this.direction, this.players.length);
     return { success: true };
   }
@@ -326,6 +337,8 @@ class Game {
       topDiscard: this.getTopDiscard(),
       direction: this.direction,
       status: this.status,
+      hasDrawn: this.hasDrawn,
+      unoPendingIndex: (this.unoPendingIndex >= 0 && !this.unoDeclared.has(this.unoPendingIndex)) ? this.unoPendingIndex : -1,
       winner: this.winner
     };
   }
