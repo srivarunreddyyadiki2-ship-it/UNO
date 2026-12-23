@@ -15,6 +15,8 @@ public final class GameUI {
     public interface GameStatusListener {
         void onRoundOver(Player winner);
 
+        void onChangePlayers();
+
         void onMainMenu();
     }
 
@@ -315,11 +317,16 @@ public final class GameUI {
                 game.restartRound();
                 refresh();
                 break;
-            case 1: // Change Players -> back to setup (same as main menu callback for now)
-            case 2:
+            case 1: // Change Players -> return to player setup
                 frame.dispose();
                 if (listener != null) {
-                    listener.onRoundOver(winner);
+                    listener.onChangePlayers();
+                }
+                break;
+            case 2: // Main Menu -> return to welcome
+                frame.dispose();
+                if (listener != null) {
+                    listener.onMainMenu();
                 }
                 break;
             default:

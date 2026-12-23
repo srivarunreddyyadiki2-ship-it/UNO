@@ -116,6 +116,7 @@ public final class Game {
         if (status == Status.AWAITING_DRAW_DECISION) {
             return PlayResult.error("Finish the drawn-card choice first.");
         }
+        closeCatchWindowOnFirstAction();
         Player current = state.getCurrentPlayer();
         if (handIndex < 0 || handIndex >= current.handSize()) {
             return PlayResult.error("That card is not in your hand.");
@@ -309,11 +310,12 @@ public final class Game {
         if (status != Status.IN_PROGRESS) {
             return PlayResult.error("Resolve the current prompt first.");
         }
+        closeCatchWindowOnFirstAction();
+
         Player current = state.getCurrentPlayer();
         if (GameRules.hasPlayableCard(current, state.getActiveColour(), deck.topDiscard())) {
             return PlayResult.error("You have a playable card, so you must play one instead of drawing.");
         }
-        closeCatchWindowOnFirstAction();
 
         Card drawn = deck.drawOne();
         current.addCard(drawn);
@@ -337,6 +339,7 @@ public final class Game {
         if (status != Status.AWAITING_DRAW_DECISION) {
             return PlayResult.error("There is no pending drawn-card decision.");
         }
+        closeCatchWindowOnFirstAction();
         Player current = state.getCurrentPlayer();
         if (handIndex < 0 || handIndex >= current.handSize()) {
             return PlayResult.error("That card is not in your hand.");
@@ -360,6 +363,7 @@ public final class Game {
         if (status != Status.AWAITING_DRAW_DECISION) {
             return PlayResult.error("There is no pending drawn-card decision.");
         }
+        closeCatchWindowOnFirstAction();
         clearUnoState();
         applyPendingAdvanceForCurrent();
         status = Status.IN_PROGRESS;

@@ -1,9 +1,9 @@
 # Technical Requirements Document (TRD)
 ## UNO — Local Multiplayer Card Game
 
-**Document Version:** 1.2
-**Based on:** UNO_Game_PRD_v1.3.md
-**Status:** QA-verified — all rules implemented and tested
+**Document Version:** 1.3
+**Based on:** UNO_Game_PRD_v1.4.md
+**Status:** QA-verified — all rules implemented and tested; bugs fixed
 **Date:** 2026-12-23
 
 ---
@@ -785,6 +785,33 @@ No external libraries or build tools (Maven/Gradle) are required for MVP.
 - **1.0** — Initial TRD, based on UNO_Game_PRD_v1.1.md.
 - **1.1** — Updated to match PRD v1.2: fixed Card model (colour set via setCardColour, not chosenColor field); replaced separate UnoCatchWindow class with GameState fields (unoPendingIndex, unoDeclared, catchOpen); fixed reshuffle logic; corrected turn progression pseudo-code; added accurate implementation details; updated file list to include all source files; added smoke test run command.
 - **1.2** — QA-verified: updated to PRD v1.3; all acceptance criteria verified against implementation.
+- **1.3** — QA-verified: code fixes and refinements; catch window closing on all actions; Game Over screen distinguishes Change Players from Main Menu; all 55 smoke tests pass.
+
+---
+
+## Code Fixes (v1.3)
+
+### Game.java
+1. **`drawCard()`**: Moved `closeCatchWindowOnFirstAction()` before the playable-card check. Per PRD 6.7, any first action (including an attempted draw) closes the catch window.
+
+2. **`playCard(int handIndex)`**: Added `closeCatchWindowOnFirstAction()` call before the hand-index bounds check. Invalid index selections now properly close the catch window.
+
+3. **`playDrawnCard(int handIndex)`**: Added `closeCatchWindowOnFirstAction()` call. Ensures catch window closes when playing a drawn card.
+
+4. **`keepDrawnCard()`**: Added `closeCatchWindowOnFirstAction()` call. Ensures catch window closes when keeping a drawn card.
+
+### GameUI.java
+5. **Game Over screen**: Changed Players button (case 1) now calls `listener.onChangePlayers()` instead of `onRoundOver()`, allowing return to Player Setup. Main Menu button (case 2) calls `listener.onMainMenu()`, returning to Welcome screen.
+
+6. **GameStatusListener**: Added `onChangePlayers()` method to distinguish Change Players from Main Menu actions.
+
+7. **Main.java**: Added `onChangePlayers()` implementation that calls `showSetup()` to return to player setup screen.
+
+### Bug fixes verified:
+- Catch window now closes properly on: attempted draw (even if rejected), invalid play index selection, playing drawn cards, and keeping drawn cards
+- Game Over screen properly distinguishes Change Players → Player Setup from Main Menu → Welcome
+- All 55 smoke tests still pass (0 failures)
+- Compilation clean with no errors
 
 ---
 

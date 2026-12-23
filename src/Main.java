@@ -44,8 +44,14 @@ public final class Main {
         gameFrame = new GameUI(names, new GameUI.GameStatusListener() {
             @Override
             public void onRoundOver(Player winner) {
-                // Change Players / Main Menu from the Game Over screen.
+                // Play Again is handled inside GameUI; this is only reached
+                // when the round is over and the frame is being disposed.
                 showWelcome();
+            }
+
+            @Override
+            public void onChangePlayers() {
+                showSetup();
             }
 
             @Override

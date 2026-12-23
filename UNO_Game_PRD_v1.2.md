@@ -1,10 +1,10 @@
 # Product Requirements Document (PRD)
 ## UNO — Local Multiplayer Card Game
 
-**Document Version:** 1.3 (QA-verified)
-**Supersedes:** 1.2
+**Document Version:** 1.4 (refined)
+**Supersedes:** 1.3
 **Date:** 2026-12-23
-**Status:** QA-verified — all rules implemented and tested
+**Status:** Refined — all bugs fixed, QA verified, code improvements
 **Project Type:** Beginner-friendly desktop game
 **Target Platform:** Windows desktop (Windows 10/11)
 **Recommended Technology:** Java (SE 17 LTS or higher) and Java Swing
@@ -655,6 +655,7 @@ All items from Section 18 of v1.1 are now **confirmed defaults** in v1.2. Overri
 - **1.1** — Refined: exact deck composition; resolved drawing-rule contradiction; defined UNO catch window and penalty; defined turn order/effect resolution and starting player/direction; made the start-card rule terminating; defined empty-draw/reshuffle edges; clarified replay semantics and reset; added performance targets, Java version, architecture/testability requirements; expanded acceptance criteria and DoD; added decisions, assumptions, and change log.
 - **1.2** — Finalized: all Section 18 decisions confirmed; implementation verified against automated smoke tests; no open items remain (external only: artwork sourcing and preference changes).
 - **1.3** — QA-verified: all acceptance criteria checked; smoke tests 55 PASS / 0 FAIL; compilation clean; GUI launch verified.
+- **1.4** — Refined: fixed catch window closing on all player actions (play, draw, play-drawn, keep-drawn); fixed Game Over screen to distinguish Change Players (→setup) from Main Menu (→welcome); added onChangePlayers callback to GameUI listener; verified all 55 smoke tests pass.
 
 ---
 
