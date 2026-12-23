@@ -296,7 +296,7 @@ public final class SmokeTest {
             Game.PlayResult r2 = g2.drawCard();
             check("draw refused when playable exists", r2.isError());
         } else {
-            System.out.println("  SKIP  draw refusal (no playable card in seeded game)");
+            System.out.println("  SKIP  draw when playable exists (no playable card in seeded game)");
         }
     }
 }

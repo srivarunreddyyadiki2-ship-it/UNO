@@ -136,6 +136,14 @@ public final class GameUI {
         drawPilePanel.addMouseListener(new MouseAdapter() {
             @Override
             public void mouseClicked(MouseEvent e) {
+                if (!game.canDraw()) {
+                    if (game.getStatus() == Game.Status.AWAITING_DRAW_DECISION) {
+                        messageLabel.setText("Play or keep the drawn card first.");
+                    } else {
+                        messageLabel.setText("You have a playable card; play one instead.");
+                    }
+                    return;
+                }
                 handleResult(game.drawCard());
             }
             @Override

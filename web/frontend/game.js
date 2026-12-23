@@ -44,16 +44,19 @@ class UNOGame {
   }
 
   showPromptForName() {
-    const name = prompt('Enter your name:');
-    if (!name) return;
-    this.playerName = name;
+    const name1 = prompt('Enter player 1 name:');
+    if (!name1) return;
+    const name2 = prompt('Enter player 2 name:');
+    if (!name2) return;
+    this.playerNames = [name1.trim(), name2.trim()];
+    this.playerName = name1.trim();
     this.connectToServer();
   }
 
   connectToServer() {
     this.socket = new WebSocket(`ws://localhost:3000`);
     this.socket.addEventListener('open', () => {
-      this.socket.send(JSON.stringify({ type: 'create_room' }));
+      this.socket.send(JSON.stringify({ type: 'create_room', playerNames: this.playerNames }));
     });
     this.socket.addEventListener('message', (e) => this.handleMessage(e.data));
   }
@@ -62,14 +65,24 @@ class UNOGame {
     const msg = JSON.parse(rawData);
     switch (msg.type) {
       case 'room_created':
-        this.showRoomPrompt();
+        this.roomCode = msg.roomCode;
+        this.joinRoom(msg.roomCode);
         break;
       case 'joined':
         this.playerIndex = msg.playerIndex;
         this.roomCode = msg.roomCode;
-        this.showGameScreen();
+        if (msg.playerCount === 1) {
+          // First player joined
+          // Since we already collected both names in showPromptForName,
+          // try to start the game
+          this.socket.send(JSON.stringify({ type: 'start_game' }));
+        } else {
+          this.showGameScreen();
+          this.socket.send(JSON.stringify({ type: 'start_game' }));
+        }
         break;
       case 'game_started':
+        this.showGameScreen();
         this.setupGame(msg.state);
         break;
       case 'card_played':
@@ -96,12 +109,22 @@ class UNOGame {
   showRoomPrompt() {
     const code = prompt('Enter room code to join (or leave blank to generate new):');
     if (!code) return;
-    this.playerName = prompt('Enter your name:') || 'Player';
     this.joinRoom(code);
   }
 
   joinRoom(roomCode) {
     this.socket.send(JSON.stringify({ type: 'join_room', roomCode, playerName: this.playerName }));
+  }
+
+  // After joining, if only 1 player, prompt for second name before starting
+  promptForSecondPlayer() {
+    const secondName = prompt('Enter second player name (or leave blank if only 2 players total):');
+    if (secondName && secondName.trim()) {
+      this.socket.send(JSON.stringify({ type: 'join_room', roomCode: this.roomCode, playerName: secondName.trim() }));
+    } else {
+      // Start game with current players
+      this.socket.send(JSON.stringify({ type: 'start_game' }));
+    }
   }
 
   showGameScreen() {

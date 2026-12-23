@@ -85,7 +85,8 @@ function handleWsMessage(ws, msg) {
   switch (msg.type) {
     case 'create_room': {
       const roomCode = msg.roomCode || Math.random().toString(36).substring(2, 8).toUpperCase();
-      rooms.set(roomCode, { game: null, clients: new Map(), playerNames: [] });
+      const playerNames = (msg.playerNames && Array.isArray(msg.playerNames)) ? msg.playerNames : [];
+      rooms.set(roomCode, { game: null, clients: new Map(), playerNames });
       ws.send(JSON.stringify({ type: 'room_created', roomCode }));
       break;
     }
@@ -109,12 +110,23 @@ function handleWsMessage(ws, msg) {
     case 'start_game': {
       const room = rooms.get(msg.roomCode);
       if (!room) return;
-      const playerCount = room.clients.size;
-      if (playerCount < 2) {
-        ws.send(JSON.stringify({ type: 'error', message: 'Need at least 2 players' }));
-        return;
+      let players;
+      if (msg.playerNames && Array.isArray(msg.playerNames) && msg.playerNames.length >= 2) {
+        players = msg.playerNames.map((name, i) => ({ id: i, name, hand: [] }));
+        room.playerNames = msg.playerNames;
+      } else if (room.playerNames && room.playerNames.length >= 2) {
+        players = room.playerNames.map((name, i) => ({ id: i, name, hand: [] }));
+      } else {
+        const playerCount = room.clients.size;
+        if (playerCount < 2) {
+          ws.send(JSON.stringify({ type: 'error', message: 'Need at least 2 players' }));
+          return;
+        }
+        players = [];
+        for (let i = 0; i < playerCount; i++) {
+          players.push({ id: i, name: (room.playerNames && room.playerNames[i]) ? room.playerNames[i] : `Player ${i + 1}`, hand: [] });
+        }
       }
-      const players = room.playerNames.map((name, i) => ({ id: i, name, hand: [] }));
       const game = new Game(players);
       room.game = game;
       broadcastRoom(msg.roomCode, { type: 'game_started', state: game.getGameState() });
