@@ -19,21 +19,6 @@
       </div>
     </div>
 
-    <!-- Player Setup Screen -->
-    <div id="setupScreen" class="screen">
-      <h2>Choose Number of Players</h2>
-      <div class="count-buttons">
-        <button class="count-btn" data-count="2">2 Players</button>
-        <button class="count-btn" data-count="3">3 Players</button>
-        <button class="count-btn" data-count="4">4 Players</button>
-      </div>
-      <div id="nameInputs" class="name-inputs"></div>
-      <div class="buttons">
-        <button id="btnStartGame" class="btn-primary" disabled>Start Game</button>
-        <button id="btnSetupBack" class="btn-secondary">Back</button>
-      </div>
-    </div>
-
     <!-- Game Screen -->
     <div id="gameScreen" class="screen">
       <!-- Top Card and Draw Pile -->
@@ -74,6 +59,18 @@
         <button id="btnPlayAgain" class="btn-primary">Play Again</button>
         <button id="btnChangePlayers" class="btn-secondary">Change Players</button>
         <button id="btnMainMenu2" class="btn-secondary">Main Menu</button>
+      </div>
+    </div>
+    <!-- Colour Picker (for Wild cards) -->
+    <div id="colourPicker" class="colour-picker">
+      <div class="colour-box">
+        <h3>Choose a Colour</h3>
+        <div class="colour-options">
+          <button class="colour-btn red" data-colour="RED">Red</button>
+          <button class="colour-btn yellow" data-colour="YELLOW">Yellow</button>
+          <button class="colour-btn green" data-colour="GREEN">Green</button>
+          <button class="colour-btn blue" data-colour="BLUE">Blue</button>
+        </div>
       </div>
     </div>
   </div>

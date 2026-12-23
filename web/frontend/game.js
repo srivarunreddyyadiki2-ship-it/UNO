@@ -8,12 +8,6 @@ class UNOGame {
     
     // DOM Elements
     this.welcomeScreen = document.getElementById('welcomeScreen');
-    this.setupScreen = document.getElementById('setupScreen');
-    this.nameInputs = document.getElementById('nameInputs');
-    this.countButtons = document.querySelectorAll('.count-btn');
-    this.btnStartGame = document.getElementById('btnStartGame');
-    this.btnSetupBack = document.getElementById('btnSetupBack');
-    this.playerCount = 0;
     this.playerNames = [];
     this.gameScreen = document.getElementById('gameScreen');
     this.gameOverScreen = document.getElementById('gameOverScreen');
@@ -33,20 +27,16 @@ class UNOGame {
     this.btnChangePlayers = document.getElementById('btnChangePlayers');
     this.btnMainMenu2 = document.getElementById('btnMainMenu2');
     this.gameOverWinner = document.getElementById('gameOverWinner');
+    this.colourPicker = document.getElementById('colourPicker');
+    this.colourButtons = document.querySelectorAll('.colour-btn');
     
     this.init();
   }
 
   init() {
     // Welcome screen buttons
-    document.getElementById('btnNewGame').addEventListener('click', () => this.showSetup());
-    this.countButtons.forEach((btn) => {
-      btn.addEventListener('click', () => this.selectPlayerCount(Number(btn.dataset.count)));
-    });
-    this.btnStartGame.addEventListener('click', () => this.startFromSetup());
-    this.btnSetupBack.addEventListener('click', () => {
-      this.setupScreen.classList.remove('active');
-      this.welcomeScreen.classList.add('active');
+    document.getElementById('btnNewGame').addEventListener('click', () => {
+      window.location.href = '/setup.html';
     });
     document.getElementById('btnHowTo').addEventListener('click', () => this.showHowToPlay());
     document.getElementById('btnExit').addEventListener('click', () => window.close());
@@ -58,55 +48,24 @@ class UNOGame {
     this.btnPlayAgain.addEventListener('click', () => this.playAgain());
     this.btnChangePlayers.addEventListener('click', () => this.changePlayers());
     this.btnMainMenu2.addEventListener('click', () => this.goToMainMenu2());
-  }
-
-  showSetup() {
-    this.welcomeScreen.classList.remove('active');
-    this.setupScreen.classList.add('active');
-    this.playerCount = 0;
-    this.countButtons.forEach((btn) => btn.classList.remove('selected'));
-    this.nameInputs.innerHTML = '';
-    this.btnStartGame.disabled = true;
-  }
-
-  selectPlayerCount(count) {
-    // Keep names that were already typed.
-    const oldInputs = this.nameInputs.querySelectorAll('input');
-    const oldNames = Array.from(oldInputs).map((input) => input.value);
-    this.playerCount = count;
-    this.countButtons.forEach((btn) => {
-      btn.classList.toggle('selected', Number(btn.dataset.count) === count);
+    this.colourButtons.forEach((btn) => {
+      btn.addEventListener('click', () => this.chooseColour(btn.dataset.colour));
     });
-    this.nameInputs.innerHTML = '';
-    for (let i = 0; i < count; i++) {
-      const input = document.createElement('input');
-      input.type = 'text';
-      input.placeholder = `Player ${i + 1} name`;
-      input.value = oldNames[i] || '';
-      input.addEventListener('input', () => this.updateStartButton());
-      this.nameInputs.appendChild(input);
-    }
-    this.updateStartButton();
-  }
 
-  updateStartButton() {
-    const inputs = Array.from(this.nameInputs.querySelectorAll('input'));
-    const allFilled = this.playerCount >= 2 && inputs.length === this.playerCount &&
-      inputs.every((input) => input.value.trim().length > 0);
-    this.btnStartGame.disabled = !allFilled;
-  }
-
-  startFromSetup() {
-    const inputs = Array.from(this.nameInputs.querySelectorAll('input'));
-    if (this.playerCount < 2 || inputs.length !== this.playerCount) return;
-    const names = inputs.map((input) => input.value.trim());
-    if (names.some((name) => !name)) {
-      alert('Please enter a name for every player.');
-      return;
+    // Player names were chosen on setup.html; start the game right away.
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('start') === '1') {
+      try {
+        const names = JSON.parse(sessionStorage.getItem('unoPlayerNames') || '[]');
+        if (Array.isArray(names) && names.length >= 2) {
+          this.playerNames = names;
+          this.playerName = names[0];
+          this.connectToServer();
+        }
+      } catch (e) {
+        // Bad saved data: stay on the welcome screen.
+      }
     }
-    this.playerNames = names;
-    this.playerName = names[0];
-    this.connectToServer();
   }
 
   connectToServer() {
@@ -218,6 +177,7 @@ class UNOGame {
     this.roomCode = '';
     this.playerIndex = -1;
     if (this.socket) this.socket.close();
+    if (window.location.search) window.history.replaceState(null, '', '/index.html');
   }
 
   goToMainMenu2() {
@@ -251,6 +211,9 @@ class UNOGame {
     this.renderTopCard(state.topDiscard);
     this.renderHand(state);
     this.enablePlayButtons(state.status === 'IN_PROGRESS');
+    if (state.status !== 'AWAITING_COLOUR') {
+      this.colourPicker.classList.remove('active');
+    }
     const unoPending = state.status === 'IN_PROGRESS' && state.unoPendingIndex >= 0;
     this.btnUno.disabled = !unoPending;
     this.btnNext.disabled = !(state.status === 'IN_PROGRESS' && state.hasDrawn);
@@ -297,18 +260,13 @@ class UNOGame {
       return;
     }
     if (state.status === 'AWAITING_COLOUR') {
-      this.promptColour();
+      this.colourPicker.classList.add('active');
     }
   }
 
-  promptColour() {
-    const input = prompt('Choose a colour: RED, YELLOW, GREEN, BLUE');
-    if (!input) return;
-    const colour = input.trim().toUpperCase();
-    if (!['RED', 'YELLOW', 'GREEN', 'BLUE'].includes(colour)) {
-      alert('Invalid colour. Use RED, YELLOW, GREEN or BLUE.');
-      return this.promptColour();
-    }
+  chooseColour(colour) {
+    if (!['RED', 'YELLOW', 'GREEN', 'BLUE'].includes(colour)) return;
+    this.colourPicker.classList.remove('active');
     this.send({ type: 'choose_colour', colour });
   }
 
