@@ -30,11 +30,11 @@ public final class GameUI {
     private final JPanel handPanel = new JPanel();
     private final JLabel messageLabel = new JLabel(" ", SwingConstants.CENTER);
 
-    private final JButton playButton = new JButton("Play");
-    private final JButton drawButton = new JButton("Draw Card");
-    private final JButton unoButton = new JButton("UNO");
-    private final JButton catchButton = new JButton("Catch UNO");
-    private final JButton menuButton = new JButton("Main Menu");
+    private final         JButton playButton = UIStyle.createButton("Play", UIStyle.BUTTON_FONT);
+    private final JButton         drawButton = UIStyle.createButton("Draw Card", UIStyle.BUTTON_FONT);
+    private final JButton unoButton = UIStyle.createButton("UNO", UIStyle.BUTTON_FONT);
+    private final JButton catchButton = UIStyle.createButton("Catch UNO", UIStyle.BUTTON_FONT);
+    private final JButton menuButton = UIStyle.createButton("Main Menu", UIStyle.BUTTON_FONT);
 
     private CardPanel topCardPanel;
     private JPanel topCardContainer;
@@ -45,8 +45,8 @@ public final class GameUI {
 
         frame = new JFrame("UNO - Game");
         frame.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
-        frame.setLayout(new BorderLayout(8, 8));
-        frame.getContentPane().setBackground(new Color(30, 30, 45));
+        frame.setLayout(new BorderLayout(UIStyle.GAP_MEDIUM, UIStyle.GAP_MEDIUM));
+        UIStyle.applyDarkTheme(frame);
 
         // NORTH: combine header (turn/colour) and top bar (top card) into one panel
         JPanel northPanel = new JPanel(new BorderLayout());
@@ -109,8 +109,8 @@ public final class GameUI {
     }
 
     private JPanel buildHeader() {
-        turnLabel.setFont(new Font("SansSerif", Font.BOLD, 22));
-        activeColorLabel.setFont(new Font("SansSerif", Font.BOLD, 16));
+        turnLabel.setFont(UIStyle.TURN_FONT);
+        activeColorLabel.setFont(UIStyle.ACTIVE_COLOR_FONT);
         JPanel header = new JPanel(new GridLayout(2, 1));
         header.add(turnLabel);
         header.add(activeColorLabel);

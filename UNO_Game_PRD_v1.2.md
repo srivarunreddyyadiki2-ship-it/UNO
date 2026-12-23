@@ -656,6 +656,7 @@ All items from Section 18 of v1.1 are now **confirmed defaults** in v1.2. Overri
 - **1.2** — Finalized: all Section 18 decisions confirmed; implementation verified against automated smoke tests; no open items remain (external only: artwork sourcing and preference changes).
 - **1.3** — QA-verified: all acceptance criteria checked; smoke tests 55 PASS / 0 FAIL; compilation clean; GUI launch verified.
 - **1.4** — Refined: fixed catch window closing on all player actions (play, draw, play-drawn, keep-drawn); fixed Game Over screen to distinguish Change Players (→setup) from Main Menu (→welcome); added onChangePlayers callback to GameUI listener; verified all 55 smoke tests pass.
+- **1.5** — Frontend styling: added centralized UIStyle configuration class with high-configuration theming (colors, fonts, dimensions, spacing); updated all UI components (WelcomeUI, GameUI, CardPanel) to use centralized styles; supports easy theme customization.
 
 ---
 

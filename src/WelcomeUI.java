@@ -17,39 +17,26 @@ public final class WelcomeUI {
         frame = new JFrame("UNO - Local Card Game (unofficial)");
         frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         frame.setLayout(new BorderLayout());
-        frame.getContentPane().setBackground(new Color(30, 30, 45));
+        UIStyle.applyDarkTheme(frame);
 
-        JLabel title = new JLabel("UNO", SwingConstants.CENTER);
-        title.setFont(new Font("SansSerif", Font.BOLD, 56));
-        title.setForeground(new Color(255, 215, 0));
-        title.setBorder(BorderFactory.createEmptyBorder(30, 20, 0, 20));
+        JLabel title = UIStyle.createTitleLabel("UNO");
 
-        JLabel subtitle = new JLabel("A local 2-4 player card game", SwingConstants.CENTER);
-        subtitle.setFont(new Font("SansSerif", Font.PLAIN, 18));
-        subtitle.setForeground(new Color(200, 200, 220));
-        subtitle.setBorder(BorderFactory.createEmptyBorder(4, 20, 0, 20));
+        JLabel subtitle = UIStyle.createSubtitleLabel("A local 2-4 player card game");
 
-        JLabel disclaimer = new JLabel("<html><div style='text-align:center; width:420px'>"
+        JLabel disclaimer = UIStyle.createDisclaimerLabel("<html><div style='text-align:center; width:420px'>"
                 + "This is an unofficial, UNO-style educational project, "
-                + "not affiliated with Mattel. Uses original artwork.</div></html>",
-                SwingConstants.CENTER);
-        disclaimer.setFont(new Font("SansSerif", Font.PLAIN, 12));
-        disclaimer.setForeground(new Color(200, 150, 150));
-        disclaimer.setBorder(BorderFactory.createEmptyBorder(12, 20, 0, 20));
+                + "not affiliated with Mattel. Uses original artwork.</div></html>");
 
-        JPanel buttons = new JPanel(new GridLayout(0, 1, 10, 10));
-        buttons.setBorder(BorderFactory.createEmptyBorder(20, 120, 30, 120));
+        JPanel buttons = new JPanel(new GridLayout(0, 1, UIStyle.GAP_MEDIUM, UIStyle.GAP_MEDIUM));
+        buttons.setBorder(UIStyle.createEmptyBorder(UIStyle.MARGIN_LARGE, UIStyle.MARGIN_LARGE, UIStyle.MARGIN_LARGE, UIStyle.MARGIN_LARGE));
 
-        JButton newGame = new JButton("New Game");
-        newGame.setFont(new Font("SansSerif", Font.BOLD, 18));
+        JButton newGame = UIStyle.createButton("New Game", UIStyle.BUTTON_LARGE_FONT);
         newGame.addActionListener(e -> onNewGame.startGame());
 
-        JButton howTo = new JButton("How to Play");
-        howTo.setFont(new Font("SansSerif", Font.PLAIN, 16));
+        JButton howTo = UIStyle.createButton("How to Play", UIStyle.BUTTON_FONT);
         howTo.addActionListener(e -> showHowToPlay());
 
-        JButton exit = new JButton("Exit");
-        exit.setFont(new Font("SansSerif", Font.PLAIN, 16));
+        JButton exit = UIStyle.createButton("Exit", UIStyle.BUTTON_FONT);
         exit.addActionListener(e -> System.exit(0));
 
         buttons.add(newGame);

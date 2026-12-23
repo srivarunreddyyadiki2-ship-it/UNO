@@ -5,11 +5,13 @@ import java.awt.*;
  * Renders a single Card as a coloured rectangle showing the colour name plus
  * the number/action symbol (TRD 5.4: never colour alone). Also supports the
  * standard UNO-style "card back" for hidden hands.
+ *
+ * All styling is driven by UIStyle for high-configuration theming.
  */
 public final class CardPanel extends JPanel {
 
-    public static final int WIDTH = 96;
-    public static final int HEIGHT = 140;
+    public static final int WIDTH = UIStyle.CARD_WIDTH;
+    public static final int HEIGHT = UIStyle.CARD_HEIGHT;
 
     private Card card;          // may be null for a card back
     private final boolean cardBack;
@@ -28,7 +30,8 @@ public final class CardPanel extends JPanel {
         setPreferredSize(new Dimension(WIDTH, HEIGHT));
         setMinimumSize(new Dimension(WIDTH, HEIGHT));
         setMaximumSize(new Dimension(WIDTH, HEIGHT));
-        setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
+        setCursor(UIStyle.HAND_CURSOR);
+        setOpaque(false);
     }
 
     public void setHovered(boolean hovered) {
@@ -50,12 +53,12 @@ public final class CardPanel extends JPanel {
 
             if (cardBack) {
                 // Card back: original pattern, not a copyrighted design.
-                g2.setColor(new Color(30, 60, 140));
-                g2.fillRoundRect(0, 0, getWidth(), getHeight(), 14, 14);
-                g2.setColor(new Color(220, 220, 240));
+                g2.setColor(UIStyle.CARD_BACK);
+                g2.fillRoundRect(0, 0, getWidth(), getHeight(), UIStyle.CARD_ARC, UIStyle.CARD_ARC);
+                g2.setColor(UIStyle.CARD_BACK_BORDER);
                 g2.setStroke(new BasicStroke(3));
                 g2.drawRoundRect(6, 6, getWidth() - 12, getHeight() - 12, 10, 10);
-                g2.setFont(new Font("SansSerif", Font.BOLD, 12));
+                g2.setFont(UIStyle.CARD_LABEL_FONT);
                 String label = "UNO";
                 FontMetrics fm = g2.getFontMetrics();
                 int x = (getWidth() - fm.stringWidth(label)) / 2;
@@ -65,8 +68,8 @@ public final class CardPanel extends JPanel {
             }
 
             if (card == null) {
-                g2.setColor(new Color(240, 240, 240));
-                g2.fillRoundRect(0, 0, getWidth(), getHeight(), 14, 14);
+                g2.setColor(UIStyle.BG_CARD);
+                g2.fillRoundRect(0, 0, getWidth(), getHeight(), UIStyle.CARD_ARC, UIStyle.CARD_ARC);
                 return;
             }
 
@@ -76,14 +79,14 @@ public final class CardPanel extends JPanel {
             CardColor color = card.getColor();
             if (card.isWild() && color == null) {
                 // Wild card before choice: grey background
-                bg = new Color(240, 240, 240);
+                bg = UIStyle.BG_CARD;
             } else {
                 switch (color) {
-                    case RED: bg = new Color(214, 60, 60); break;
-                    case YELLOW: bg = new Color(240, 200, 60); break;
-                    case GREEN: bg = new Color(60, 170, 90); break;
-                    case BLUE: bg = new Color(60, 110, 220); break;
-                    default: bg = new Color(240, 240, 240);
+                    case RED: bg = UIStyle.CARD_RED; break;
+                    case YELLOW: bg = UIStyle.CARD_YELLOW; break;
+                    case GREEN: bg = UIStyle.CARD_GREEN; break;
+                    case BLUE: bg = UIStyle.CARD_BLUE; break;
+                    default: bg = UIStyle.BG_CARD;
                 }
             }
             if (dimmed) {
@@ -91,29 +94,29 @@ public final class CardPanel extends JPanel {
             }
 
             g2.setColor(bg);
-            g2.fillRoundRect(0, 0, getWidth(), getHeight(), 14, 14);
+            g2.fillRoundRect(0, 0, getWidth(), getHeight(), UIStyle.CARD_ARC, UIStyle.CARD_ARC);
 
             // Border: highlight when selected, thin otherwise.
             // Add hover highlight effect
             if (selected) {
-                g2.setColor(Color.YELLOW);
-                g2.setStroke(new BasicStroke(4));
+                g2.setColor(UIStyle.SELECTED_YELLOW);
+                g2.setStroke(new BasicStroke(UIStyle.CARD_SELECTED_BORDER_THICKNESS));
             } else if (hovered) {
-                g2.setColor(new Color(255, 255, 0));  // Gold hover
-                g2.setStroke(new BasicStroke(3));
+                g2.setColor(UIStyle.HOVER_GOLD);
+                g2.setStroke(new BasicStroke(UIStyle.CARD_HOVER_BORDER_THICKNESS));
             } else if (playable) {
-                g2.setColor(new Color(255, 255, 255));
-                g2.setStroke(new BasicStroke(2));
+                g2.setColor(UIStyle.PLAYABLE_BORDER);
+                g2.setStroke(new BasicStroke(UIStyle.CARD_BORDER_THICKNESS));
             } else {
-                g2.setColor(new Color(40, 40, 40));
-                g2.setStroke(new BasicStroke(2));
+                g2.setColor(UIStyle.NONPLAYABLE_BORDER);
+                g2.setStroke(new BasicStroke(UIStyle.CARD_BORDER_THICKNESS));
             }
-            g2.drawRoundRect(1, 1, getWidth() - 2, getHeight() - 2, 13, 13);
+            g2.drawRoundRect(1, 1, getWidth() - 2, getHeight() - 2, UIStyle.CARD_ARC + 1, UIStyle.CARD_ARC + 1);
 
             // Text: colour name + symbol. Dark text on light backgrounds.
             // Determine if we should use dark text (for light backgrounds)
             boolean lightBg = bg.getRed() > 150 || bg.getGreen() > 150 || bg.getBlue() > 150;
-            Color textColor = lightBg ? new Color(20, 20, 20) : Color.WHITE;
+            Color textColor = lightBg ? UIStyle.TEXT_DARK : Color.WHITE;
 
             Font face = new Font("SansSerif", Font.BOLD, 18);
             g2.setFont(face);
@@ -128,19 +131,19 @@ public final class CardPanel extends JPanel {
             // Colour label (never colour alone).
             // If color is null (Wild), display "Wild"
             String colorLabel = (color == null ? "Wild" : color.getDisplayName());
-            g2.setFont(new Font("SansSerif", Font.PLAIN, 11));
+            g2.setFont(UIStyle.CARD_LABEL_FONT);
             fm = g2.getFontMetrics();
             int cx = (getWidth() - fm.stringWidth(colorLabel)) / 2;
-            g2.drawString(colorLabel, cx, getHeight() - 18);
+            g2.drawString(colorLabel, cx, getHeight() - UIStyle.MARGIN_SMALL);
 
             // Non-playable hint in the hand.
             // Only show hint if card has a color (not a Wild before choice)
             if (!playable && !dimmed && color != null) {
-                g2.setFont(new Font("SansSerif", Font.ITALIC, 10));
-                g2.setColor(new Color(255, 255, 255));
+                g2.setFont(UIStyle.CARD_HINT_FONT);
+                g2.setColor(Color.WHITE);
                 String hint = "not playable";
                 fm = g2.getFontMetrics();
-                g2.drawString(hint, (getWidth() - fm.stringWidth(hint)) / 2, getHeight() - 34);
+                g2.drawString(hint, (getWidth() - fm.stringWidth(hint)) / 2, getHeight() - UIStyle.MARGIN_LARGE);
             }
         } finally {
             g2.dispose();

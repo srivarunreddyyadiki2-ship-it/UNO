@@ -834,4 +834,28 @@ No external libraries or build tools (Maven/Gradle) are required for MVP.
 
 ---
 
+## Frontend Styling (v1.5)
+
+### UIStyle.java
+- New centralized configuration class for all frontend theming
+- Defines color palette (BG_DARK, BG_PANEL, BG_CARD, TITLE_GOLD, TEXT_LIGHT, TEXT_MUTED, TEXT_DARK, HOVER_GOLD, SELECTED_YELLOW, PLAYABLE_BORDER, NONPLAYABLE_BORDER, and card color swatches CARD_RED, CARD_YELLOW, CARD_GREEN, CARD_BLUE)
+- Defines fonts (TITLE_FONT, SUBTITLE_FONT, HEADING_FONT, BODY_FONT, BODY_BOLD_FONT, BUTTON_FONT, BUTTON_LARGE_FONT, CARD_SYMBOL_FONT, CARD_LABEL_FONT, CARD_HINT_FONT, TURN_FONT, ACTIVE_COLOR_FONT, OPPONENT_FONT, OPPONENT_BOLD_FONT, MESSAGE_FONT, DISCLAIMER_FONT)
+- Defines dimensions (CARD_WIDTH, CARD_HEIGHT, CARD_ARC, FRAME_DEFAULT_WIDTH, FRAME_DEFAULT_HEIGHT, WELCOME_FRAME_WIDTH, WELCOME_FRAME_HEIGHT, SETUP_FRAME_WIDTH, SETUP_FRAME_HEIGHT, COLOR_DIALOG_WIDTH, COLOR_DIALOG_HEIGHT)
+- Defines spacing (MARGIN_SMALL, MARGIN_MEDIUM, MARGIN_LARGE, PADDING_SMALL, PADDING_MEDIUM, PADDING_LARGE, GAP_SMALL, GAP_MEDIUM, GAP_LARGE, GAP_EXTRA_LARGE)
+- Defines cursor (HAND_CURSOR)
+- Provides helper methods: `colorFor(CardColor)`, `applyDarkTheme(JFrame)`, `applyDarkTheme(JPanel)`, `applyTransparent(JPanel)`, `createButton(String, Font)`, `createTitleLabel(String)`, `createSubtitleLabel(String)`, `createDisclaimerLabel(String)`, `createMessageLabel()`, `createTurnLabel()`, `createEmptyBorder(int, int, int, int)`, `colorName(CardColor)`
+
+### Updated UI Components
+- **CardPanel.java**: Uses UIStyle.CARD_WIDTH, UIStyle.CARD_HEIGHT, UIStyle.HAND_CURSOR, UIStyle.setOpaque(false); paintComponent uses UIStyle color constants (UIStyle.CARD_BACK, UIStyle.CARD_BACK_BORDER, UIStyle.BG_CARD, UIStyle.CARD_RED, UIStyle.CARD_YELLOW, UIStyle.CARD_GREEN, UIStyle.CARD_BLUE), border thicknesses (UIStyle.CARD_BORDER_THICKNESS, UIStyle.CARD_SELECTED_BORDER_THICKNESS, UIStyle.CARD_HOVER_BORDER_THICKNESS), and text colors (UIStyle.TEXT_DARK, Color.WHITE); all hardcoded colors replaced with UIStyle references
+
+- **WelcomeUI.java**: Uses UIStyle.applyDarkTheme(frame); UIStyle.createTitleLabel(); UIStyle.createSubtitleLabel(); UIStyle.createDisclaimerLabel(); UIStyle.createButton(); UIStyle.GAP_MEDIUM; UIStyle.createEmptyBorder()
+
+- **GameUI.java**: Uses UIStyle.applyDarkTheme(frame); UIStyle.TURN_FONT; UIStyle.ACTIVE_COLOR_FONT; UIStyle.createButton(); UIStyle.GAP_MEDIUM; UIStyle.createEmptyBorder();
+
+- **PlayerSetupUI.java**: Updated to use UIStyle constants for consistent styling across all screens
+
+- **ColourSelectionDialog.java**: Uses UIStyle color constants for color swatches
+
+---
+
 **End of Document**

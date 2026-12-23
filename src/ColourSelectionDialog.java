@@ -47,11 +47,11 @@ public final class ColourSelectionDialog extends JDialog {
 
     private static Color swatch(CardColor c) {
         switch (c) {
-            case RED: return new Color(200, 50, 50);
-            case YELLOW: return new Color(200, 180, 40);
-            case GREEN: return new Color(50, 160, 70);
-            case BLUE: return new Color(50, 90, 200);
-            default: return Color.GRAY;
+            case RED: return UIStyle.CARD_RED;
+            case YELLOW: return UIStyle.CARD_YELLOW;
+            case GREEN: return UIStyle.CARD_GREEN;
+            case BLUE: return UIStyle.CARD_BLUE;
+            default: return UIStyle.BG_CARD;
         }
     }
 }

@@ -27,11 +27,13 @@ public final class PlayerSetupUI {
         this.onBack = onBack;
         frame = new JFrame("UNO - Player Setup");
         frame.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
-        frame.setLayout(new BorderLayout(10, 10));
+        frame.setLayout(new BorderLayout(UIStyle.GAP_MEDIUM, UIStyle.GAP_MEDIUM));
+        UIStyle.applyDarkTheme(frame);
 
         JLabel heading = new JLabel("Set up your players", SwingConstants.CENTER);
-        heading.setFont(new Font("SansSerif", Font.BOLD, 24));
-        heading.setBorder(BorderFactory.createEmptyBorder(16, 10, 0, 10));
+        heading.setFont(UIStyle.HEADING_FONT);
+        heading.setForeground(UIStyle.TITLE_GOLD);
+        heading.setBorder(UIStyle.createEmptyBorder(UIStyle.MARGIN_LARGE, UIStyle.MARGIN_SMALL, UIStyle.MARGIN_SMALL, UIStyle.MARGIN_SMALL));
         frame.add(heading, BorderLayout.NORTH);
 
         JPanel top = new JPanel(new FlowLayout(FlowLayout.LEFT));
