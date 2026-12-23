@@ -658,6 +658,22 @@ All items from Section 18 of v1.1 are now **confirmed defaults** in v1.2. Overri
 - **1.4** — Refined: fixed catch window closing on all player actions (play, draw, play-drawn, keep-drawn); fixed Game Over screen to distinguish Change Players (→setup) from Main Menu (→welcome); added onChangePlayers callback to GameUI listener; verified all 55 smoke tests pass.
 - **1.5** — Frontend styling: added centralized UIStyle configuration class with high-configuration theming (colors, fonts, dimensions, spacing); updated all UI components (WelcomeUI, GameUI, CardPanel) to use centralized styles; supports easy theme customization.
 
+## Verified Gameplay Mechanics
+
+### Card Matching (Colour OR Number)
+- A card is playable when **either** its colour matches the active colour **OR** its number matches the top discard's number (for number cards) **OR** its action type matches the top discard's action type **OR** it is a Wild/Wild Draw Four
+- When a card is playable, the player can release it from their hand by clicking it
+- The UI highlights playable cards with a white border and shows "not playable" hint on non-playable cards
+
+### Wild Card Play (Player Choice)
+- Wild cards are always playable (per PRD 6.4: "It is a Wild or Wild Draw Four. (Always playable.)")
+- Playing a Wild requires a colour choice (Red, Yellow, Green, Blue) before the effect resolves
+- When a player **draws** a Wild card, they can choose to:
+  - **Play it**: The Wild is played, colour choice is required, turn ends
+  - **Keep it**: The Wild stays in hand, turn ends
+- The player is never forced to play a Wild if they have other playable cards; they choose which card to play
+- A winning Wild (played as last card) requires no colour choice and ends the round immediately
+
 ## Bug Fixes (v1.5)
 
 ### Game.java

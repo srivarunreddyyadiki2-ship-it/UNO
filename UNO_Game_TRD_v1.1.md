@@ -856,6 +856,22 @@ No external libraries or build tools (Maven/Gradle) are required for MVP.
 
 - **ColourSelectionDialog.java**: Uses UIStyle color constants for color swatches
 
+## Verified Gameplay Mechanics
+
+### Card Matching (Colour OR Number)
+- `GameRules.isPlayable()` returns true when **either** the card's colour matches the active colour **OR** the card's number matches the top discard's number (for number cards) **OR** the card's action type matches the top discard's action type **OR** the card is a Wild/Wild Draw Four
+- When a card is playable, it can be released from the player's hand by clicking it
+- The UI highlights playable cards with a white border and shows "not playable" hint on non-playable cards
+
+### Wild Card Play (Player Choice)
+- Wild cards are always playable (per PRD 6.4: "It is a Wild or Wild Draw Four. (Always playable.)")
+- Playing a Wild requires a colour choice (Red, Yellow, Green, Blue) before the effect resolves
+- When a player **draws** a Wild card, they can choose to:
+  - **Play it**: The Wild is played, colour choice is required, turn ends
+  - **Keep it**: The Wild stays in hand, turn ends
+- The player is never forced to play a Wild if they have other playable cards; they choose which card to play
+- A winning Wild (played as last card) requires no colour choice and ends the round immediately
+
 ## Bug Fixes (v1.5)
 
 ### Game.java
