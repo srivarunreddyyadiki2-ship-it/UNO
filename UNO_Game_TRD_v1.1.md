@@ -856,6 +856,11 @@ No external libraries or build tools (Maven/Gradle) are required for MVP.
 
 - **ColourSelectionDialog.java**: Uses UIStyle color constants for color swatches
 
+## Bug Fixes (v1.5)
+
+### Game.java
+1. **Color not matching after card play**: The active colour was not being updated when a non-wild card was played. After playing any numbered or action card (Skip, Reverse, Draw Two), the active colour now updates to that card's colour. Previously, the active colour remained from the previous card, causing `isPlayable()` to reject valid plays with the old colour. This fix ensures `state.setActiveColour(card.getColor())` is called for every non-wild card play.
+
 ---
 
 **End of Document**

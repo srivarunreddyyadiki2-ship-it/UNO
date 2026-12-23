@@ -658,6 +658,11 @@ All items from Section 18 of v1.1 are now **confirmed defaults** in v1.2. Overri
 - **1.4** — Refined: fixed catch window closing on all player actions (play, draw, play-drawn, keep-drawn); fixed Game Over screen to distinguish Change Players (→setup) from Main Menu (→welcome); added onChangePlayers callback to GameUI listener; verified all 55 smoke tests pass.
 - **1.5** — Frontend styling: added centralized UIStyle configuration class with high-configuration theming (colors, fonts, dimensions, spacing); updated all UI components (WelcomeUI, GameUI, CardPanel) to use centralized styles; supports easy theme customization.
 
+## Bug Fixes (v1.5)
+
+### Game.java
+1. **Color not matching after card play**: The active colour was not being updated when a non-wild card was played. After playing any numbered or action card (Skip, Reverse, Draw Two), the active colour now updates to that card's colour. Previously, the active colour remained from the previous card, causing `isPlayable()` to reject valid plays with the old colour. This fix ensures `state.setActiveColour(card.getColor())` is called for every non-wild card play.
+
 ---
 
 ## QA Verification Summary

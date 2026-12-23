@@ -158,6 +158,11 @@ public final class Game {
             endRound(player);
             return PlayResult.win(player);
         }
+        // Set the active colour to the played card's colour for non-wild cards.
+        // For wild cards, the active colour is set after the player chooses a colour.
+        if (!card.isWild()) {
+            state.setActiveColour(card.getColor());
+        }
         // 3. A wild needs a colour choice before its effect/advance.
         if (card.isWild()) {
             pendingWild = card;
