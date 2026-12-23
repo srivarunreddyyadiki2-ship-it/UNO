@@ -1,0 +1,125 @@
+import javax.swing.*;
+import java.awt.*;
+
+/**
+ * Renders a single Card as a coloured rectangle showing the colour name plus
+ * the number/action symbol (TRD 5.4: never colour alone). Also supports the
+ * standard UNO-style "card back" for hidden hands.
+ */
+public final class CardPanel extends JPanel {
+
+    public static final int WIDTH = 92;
+    public static final int HEIGHT = 132;
+
+    private final Card card;          // may be null for a card back
+    private final boolean cardBack;
+    private final boolean playable;   // used to highlight playable cards in the hand
+    private final boolean selected;
+    private final boolean dimmed;
+
+    public CardPanel(Card card, boolean cardBack, boolean playable, boolean selected, boolean dimmed) {
+        this.card = card;
+        this.cardBack = cardBack;
+        this.playable = playable;
+        this.selected = selected;
+        this.dimmed = dimmed;
+        setPreferredSize(new Dimension(WIDTH, HEIGHT));
+        setMinimumSize(new Dimension(WIDTH, HEIGHT));
+        setMaximumSize(new Dimension(WIDTH, HEIGHT));
+    }
+
+    @Override
+    protected void paintComponent(Graphics g) {
+        Graphics2D g2 = (Graphics2D) g.create();
+        try {
+            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+
+            if (cardBack) {
+                // Card back: original pattern, not a copyrighted design.
+                g2.setColor(new Color(30, 60, 140));
+                g2.fillRoundRect(0, 0, getWidth(), getHeight(), 14, 14);
+                g2.setColor(new Color(220, 220, 240));
+                g2.setStroke(new BasicStroke(3));
+                g2.drawRoundRect(6, 6, getWidth() - 12, getHeight() - 12, 10, 10);
+                g2.setFont(new Font("SansSerif", Font.BOLD, 12));
+                String label = "UNO";
+                FontMetrics fm = g2.getFontMetrics();
+                int x = (getWidth() - fm.stringWidth(label)) / 2;
+                int y = (getHeight() - fm.getHeight()) / 2 + fm.getAscent();
+                g2.drawString(label, x, y);
+                return;
+            }
+
+            if (card == null) {
+                g2.setColor(new Color(240, 240, 240));
+                g2.fillRoundRect(0, 0, getWidth(), getHeight(), 14, 14);
+                return;
+            }
+
+            // Card face.
+            Color bg;
+            switch (card.getColor()) {
+                case RED: bg = new Color(214, 60, 60); break;
+                case YELLOW: bg = new Color(240, 200, 60); break;
+                case GREEN: bg = new Color(60, 170, 90); break;
+                case BLUE: bg = new Color(60, 110, 220); break;
+                default: bg = new Color(240, 240, 240); break; // unlabelled wild before choice
+            }
+            if (card.isWild() && card.getColor() == null) {
+                bg = new Color(240, 240, 240);
+            }
+            if (dimmed) {
+                bg = bg.darker().darker();
+            }
+
+            g2.setColor(bg);
+            g2.fillRoundRect(0, 0, getWidth(), getHeight(), 14, 14);
+
+            // Border: highlight when selected, thin otherwise.
+            if (selected) {
+                g2.setColor(Color.YELLOW);
+                g2.setStroke(new BasicStroke(4));
+            } else if (playable) {
+                g2.setColor(new Color(255, 255, 255));
+                g2.setStroke(new BasicStroke(2));
+            } else {
+                g2.setColor(new Color(40, 40, 40));
+                g2.setStroke(new BasicStroke(2));
+            }
+            g2.drawRoundRect(1, 1, getWidth() - 2, getHeight() - 2, 13, 13);
+
+            // Text: colour name + symbol. Dark text on light backgrounds.
+            boolean light = (card.getColor() == CardColor.YELLOW)
+                    || (card.getColor() == null);
+            Color textColor = light ? new Color(20, 20, 20) : Color.WHITE;
+
+            Font face = new Font("SansSerif", Font.BOLD, 18);
+            g2.setFont(face);
+            g2.setColor(textColor);
+
+            String symbol = card.getSymbol();
+            FontMetrics fm = g2.getFontMetrics();
+            int sx = (getWidth() - fm.stringWidth(symbol)) / 2;
+            int sy = 46;
+            g2.drawString(symbol, sx, sy);
+
+            // Colour label (never colour alone).
+            g2.setFont(new Font("SansSerif", Font.PLAIN, 11));
+            String colorLabel = (card.getColor() == null ? "Wild" : card.getColor().getDisplayName());
+            fm = g2.getFontMetrics();
+            int cx = (getWidth() - fm.stringWidth(colorLabel)) / 2;
+            g2.drawString(colorLabel, cx, getHeight() - 18);
+
+            // Non-playable hint in the hand.
+            if (!playable && !dimmed && card.getColor() != null) {
+                g2.setFont(new Font("SansSerif", Font.ITALIC, 10));
+                g2.setColor(new Color(255, 255, 255));
+                String hint = "not playable";
+                fm = g2.getFontMetrics();
+                g2.drawString(hint, (getWidth() - fm.stringWidth(hint)) / 2, getHeight() - 34);
+            }
+        } finally {
+            g2.dispose();
+        }
+    }
+}
