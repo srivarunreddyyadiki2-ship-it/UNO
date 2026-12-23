@@ -318,18 +318,14 @@ public final class Game {
         closeCatchWindowOnFirstAction();
 
         Player current = state.getCurrentPlayer();
-        if (GameRules.hasPlayableCard(current, state.getActiveColour(), deck.topDiscard())) {
-            return PlayResult.error("You have a playable card, so you must play one instead of drawing.");
-        }
 
+        // Allow drawing a card even if the player has a playable card.
+        // The drawn card is always stored in the player's hand.
         Card drawn = deck.drawOne();
         current.addCard(drawn);
 
-        if (GameRules.isPlayable(drawn, state.getActiveColour(), deck.topDiscard())) {
-            status = Status.AWAITING_DRAW_DECISION;
-            return PlayResult.awaitingDrawDecision(current, drawn);
-        }
-        // Not playable: turn passes to the next player.
+        // Always advance the turn after drawing, regardless of whether
+        // the drawn card is playable.
         clearUnoState();
         applyPendingAdvanceForCurrent();
         status = Status.IN_PROGRESS;
@@ -504,8 +500,7 @@ public final class Game {
 
     public boolean canDraw() {
         return !state.isRoundOver()
-                && status == Status.IN_PROGRESS
-                && !GameRules.hasPlayableCard(state.getCurrentPlayer(), state.getActiveColour(), deck.topDiscard());
+                && status == Status.IN_PROGRESS;
     }
 
     public boolean canPlay(int handIndex) {

@@ -234,13 +234,11 @@ class Game {
     const drawn = this.drawCard(this.currentPlayerIndex);
     player.hand.push(drawn);
 
-    if (isPlayable(drawn, this.activeColor, this.getTopDiscard())) {
-      this.status = 'AWAITING_DRAW_DECISION';
-      return { drawn, playable: true };
-    }
-    // Advance turn
+    // Always store the drawn card in the player's hand, even if playable.
+    // The player may draw a card even if they have a playable card.
+    // Advance turn after drawing.
     this.currentPlayerIndex = nextPlayerIndex(this.currentPlayerIndex, this.direction, this.players.length);
-    return { drawn, playable: false };
+    return { drawn, playable: isPlayable(drawn, this.activeColor, this.getTopDiscard()) };
   }
 
   playDrawnCard() {
