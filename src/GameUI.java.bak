@@ -1,0 +1,309 @@
+import javax.swing.*;
+import java.awt.*;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
+import java.util.List;
+import java.util.Random;
+
+/**
+ * Game Screen (FR-04 / TRD 5.4). Renders the state returned by {@link Game}
+ * and delegates every action to it. The UI does not re-implement rules: it
+ * queries canX()/isPlayable and shows Game's result messages.
+ */
+public final class GameUI {
+
+    public interface GameStatusListener {
+        void onRoundOver(Player winner);
+
+        void onMainMenu();
+    }
+
+    private final JFrame frame;
+    private final Game game;
+    private final GameStatusListener listener;
+
+    private final JLabel turnLabel = new JLabel(" ", SwingConstants.CENTER);
+    private final JLabel activeColorLabel = new JLabel(" ", SwingConstants.CENTER);
+    private final JPanel opponentPanel = new JPanel();
+    private final JPanel handPanel = new JPanel();
+    private final JLabel messageLabel = new JLabel(" ", SwingConstants.CENTER);
+
+    private final JButton playButton = new JButton("Play");
+    private final JButton drawButton = new JButton("Draw Card");
+    private final JButton unoButton = new JButton("UNO");
+    private final JButton catchButton = new JButton("Catch UNO");
+    private final JButton menuButton = new JButton("Main Menu");
+
+    private CardPanel topCardPanel;
+
+    public GameUI(List<String> names, GameStatusListener listener) {
+        this.listener = listener;
+        this.game = new Game(toPlayers(names), new Random());
+
+        frame = new JFrame("UNO - Game");
+        frame.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
+        frame.setLayout(new BorderLayout(8, 8));
+
+        buildHeader();
+
+        opponentPanel.setLayout(new FlowLayout(FlowLayout.CENTER, 20, 4));
+        opponentPanel.setBorder(BorderFactory.createEmptyBorder(4, 8, 0, 8));
+        frame.add(opponentPanel, BorderLayout.CENTER);
+
+        handPanel.setLayout(new FlowLayout(FlowLayout.CENTER, 8, 8));
+        handPanel.setBorder(BorderFactory.createEmptyBorder(8, 8, 8, 8));
+        frame.add(handPanel, BorderLayout.SOUTH);
+
+        JPanel bottomBar = new JPanel(new BorderLayout());
+        bottomBar.setBorder(BorderFactory.createEmptyBorder(4, 8, 8, 8));
+        bottomBar.add(messageLabel, BorderLayout.NORTH);
+        JPanel buttons = new JPanel(new FlowLayout(FlowLayout.CENTER, 10, 4));
+        buttons.add(drawButton);
+        buttons.add(playButton);
+        buttons.add(unoButton);
+        buttons.add(catchButton);
+        buttons.add(menuButton);
+        bottomBar.add(buttons, BorderLayout.CENTER);
+        frame.add(bottomBar, BorderLayout.SOUTH);
+
+        buildTopBar();
+
+        drawButton.addActionListener(e -> handleResult(game.drawCard()));
+        playButton.addActionListener(e -> handleResult(playSelected()));
+        unoButton.addActionListener(e -> handleResult(game.declareUno()));
+        catchButton.addActionListener(e -> handleResult(game.catchUno()));
+        menuButton.addActionListener(e -> {
+            frame.dispose();
+            if (listener != null) {
+                listener.onMainMenu();
+            }
+        });
+
+        frame.pack();
+        frame.setSize(1000, 640);
+        frame.setLocationRelativeTo(null);
+        frame.setVisible(true);
+
+        refresh();
+    }
+
+    private static List<Player> toPlayers(List<String> names) {
+        List<Player> players = new java.util.ArrayList<>();
+        for (String n : names) {
+            players.add(new Player(n));
+        }
+        return players;
+    }
+
+    private void buildHeader() {
+        turnLabel.setFont(new Font("SansSerif", Font.BOLD, 22));
+        activeColorLabel.setFont(new Font("SansSerif", Font.BOLD, 16));
+        JPanel header = new JPanel(new GridLayout(2, 1));
+        header.add(turnLabel);
+        header.add(activeColorLabel);
+        header.setBorder(BorderFactory.createEmptyBorder(8, 8, 0, 8));
+        frame.add(header, BorderLayout.NORTH);
+    }
+
+    private void buildTopBar() {
+        JPanel bar = new JPanel(new BorderLayout());
+        bar.setBorder(BorderFactory.createEmptyBorder(4, 8, 0, 8));
+
+        JPanel left = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        left.add(new JLabel("Top card:"));
+        topCardPanel = new CardPanel(game.getDeck().topDiscard(), false, false, false, false);
+        topCardPanel.setPreferredSize(new Dimension(CardPanel.WIDTH, CardPanel.HEIGHT));
+        left.add(topCardPanel);
+        bar.add(left, BorderLayout.WEST);
+
+        JPanel right = new JPanel(new FlowLayout(FlowLayout.RIGHT));
+        bar.add(right, BorderLayout.EAST);
+
+        frame.add(bar, BorderLayout.NORTH);
+    }
+
+    /** Rebuilds the hand and refreshes labels/buttons from game state. */
+    public void refresh() {
+        GameState state = game.getState();
+        Player current = state.getCurrentPlayer();
+
+        turnLabel.setText(current.getName() + "'s turn");
+        activeColorLabel.setText("Active colour: " + state.getActiveColour()
+                + "  [" + colorSwatch(colorFor(state.getActiveColour())) + "]");
+
+        if (topCardPanel != null) {
+            topCardPanel = new CardPanel(game.getDeck().topDiscard(), false, false, false, false);
+            topCardPanel.setPreferredSize(new Dimension(CardPanel.WIDTH, CardPanel.HEIGHT));
+        }
+
+        // Opponents + current (counts only for others)
+        opponentPanel.removeAll();
+        List<Player> players = game.getPlayers();
+        for (int i = 0; i < players.size(); i++) {
+            Player p = players.get(i);
+            boolean isCurrent = (i == state.getCurrentPlayerIndex());
+            JLabel label = new JLabel(p.getName() + ": " + p.handSize() + " card(s)"
+                    + (isCurrent ? "   <-- YOUR TURN" : ""));
+            label.setFont(new Font("SansSerif", isCurrent ? Font.BOLD : Font.PLAIN, 15));
+            if (isCurrent) {
+                label.setForeground(new Color(0, 100, 0));
+            }
+            opponentPanel.add(label);
+        }
+        opponentPanel.revalidate();
+        opponentPanel.repaint();
+
+        // Hand
+        handPanel.removeAll();
+        boolean inProgress = game.getStatus() == Game.Status.IN_PROGRESS
+                && !state.isRoundOver();
+        for (int i = 0; i < current.handSize(); i++) {
+            final int idx = i;
+            Card c = current.getHand().get(i);
+            boolean playable = inProgress && game.canPlay(idx);
+            CardPanel cp = new CardPanel(c, false, playable, false, false);
+            if (playable) {
+                cp.addMouseListener(new MouseAdapter() {
+                    @Override
+                    public void mouseClicked(MouseEvent e) {
+                        handleResult(game.playCard(idx));
+                    }
+                });
+            }
+            handPanel.add(cp);
+        }
+        handPanel.revalidate();
+        handPanel.repaint();
+
+        // Buttons
+        playButton.setEnabled(false); // cards play by click when playable
+        drawButton.setEnabled(game.canDraw());
+        unoButton.setEnabled(game.canDeclareUno());
+        catchButton.setEnabled(game.canCatchUno());
+
+        if (state.isRoundOver()) {
+            messageLabel.setText("");
+        } else if (game.getStatus() == Game.Status.AWAITING_UNO) {
+            messageLabel.setText("You have one card left. Declare UNO before the next player acts!");
+        } else if (game.getStatus() == Game.Status.AWAITING_COLOUR) {
+            messageLabel.setText("Choose the active colour for your Wild card.");
+        } else if (game.getStatus() == Game.Status.AWAITING_DRAW_DECISION) {
+            messageLabel.setText("You drew a playable card. You may play it (turn ends) or keep it.");
+        } else if (game.canCatchUno()) {
+            messageLabel.setText("You may Catch UNO - the previous player did not declare!");
+        } else if (game.canDraw()) {
+            messageLabel.setText("You have no playable card. Draw a card.");
+        } else {
+            messageLabel.setText("Click a playable card to play it.");
+        }
+        frame.repaint();
+    }
+
+    public void dispose() {
+        frame.dispose();
+    }
+
+    private static java.awt.Color colorFor(CardColor c) {
+        switch (c) {
+            case RED: return new Color(200, 50, 50);
+            case YELLOW: return new Color(220, 190, 50);
+            case GREEN: return new Color(50, 170, 80);
+            case BLUE: return new Color(50, 90, 210);
+            default: return Color.GRAY;
+        }
+    }
+
+    private static String colorSwatch(java.awt.Color c) {
+        return String.format("#%02x%02x%02x", c.getRed(), c.getGreen(), c.getBlue());
+    }
+
+    /** Selected hand index via keyboard-free single-click is handled inline; Play is a fallback. */
+    private Game.PlayResult playSelected() {
+        // If exactly one card is playable, play it; otherwise ask the user to click a card.
+        Player current = game.getState().getCurrentPlayer();
+        int playableCount = 0;
+        int lastPlayable = -1;
+        for (int i = 0; i < current.handSize(); i++) {
+            if (game.canPlay(i)) {
+                playableCount++;
+                lastPlayable = i;
+            }
+        }
+        if (playableCount == 1) {
+            return game.playCard(lastPlayable);
+        }
+        return Game.PlayResult.error("Click a highlighted playable card to play it.");
+    }
+
+    private void handleResult(Game.PlayResult r) {
+        if (r.isError()) {
+            messageLabel.setText("Cannot play: " + r.message);
+            return;
+        }
+        if (r.isAwaitingColour()) {
+            new ColourSelectionDialog(frame, "Choose the active colour for the Wild card:",
+                    color -> handleResult(game.chooseColour(color)));
+            refresh();
+            return;
+        }
+        if (r.isAwaitingDrawDecision()) {
+            int choice = JOptionPane.showOptionDialog(frame,
+                    r.message + "\n\nPlay it (turn ends) or keep it?",
+                    "Drawn playable card", JOptionPane.YES_NO_OPTION,
+                    JOptionPane.QUESTION_MESSAGE, null,
+                    new String[]{"Play it", "Keep it"}, "Play it");
+            if (choice == JOptionPane.YES_OPTION) {
+                handleResult(game.playDrawnCard(game.getCurrentHand().size() - 1));
+            } else {
+                handleResult(game.keepDrawnCard());
+            }
+            refresh();
+            return;
+        }
+        if (r.isAwaitingUno()) {
+            int choice = JOptionPane.showOptionDialog(frame,
+                    "You have one card. Declare UNO?",
+                    "UNO", JOptionPane.YES_NO_OPTION,
+                    JOptionPane.QUESTION_MESSAGE, null,
+                    new String[]{"Declare UNO", "Continue (may be caught)"}, "Declare UNO");
+            if (choice == JOptionPane.YES_OPTION) {
+                handleResult(game.declareUno());
+            } else {
+                handleResult(game.continueWithoutUno());
+            }
+            refresh();
+            return;
+        }
+        if (r.status == Game.Status.ROUND_OVER) {
+            showGameOver(r.message);
+            return;
+        }
+        refresh();
+    }
+
+    private void showGameOver(String message) {
+        Player winner = game.getWinner();
+        int choice = JOptionPane.showOptionDialog(frame,
+                message + "\n\nPlay Again / Change Players / Main Menu?",
+                "Game Over", JOptionPane.YES_NO_CANCEL_OPTION,
+                JOptionPane.INFORMATION_MESSAGE, null,
+                new String[]{"Play Again", "Change Players", "Main Menu"}, "Play Again");
+
+        switch (choice) {
+            case 0:
+                game.restartRound();
+                refresh();
+                break;
+            case 1: // Change Players -> back to setup (same as main menu callback for now)
+            case 2:
+                frame.dispose();
+                if (listener != null) {
+                    listener.onRoundOver(winner);
+                }
+                break;
+            default:
+                refresh();
+                break;
+        }
+    }
+}

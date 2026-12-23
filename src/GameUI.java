@@ -162,14 +162,18 @@ public final class GameUI {
             Card c = current.getHand().get(i);
             boolean playable = inProgress && game.canPlay(idx);
             CardPanel cp = new CardPanel(c, false, playable, false, false);
-            if (playable) {
-                cp.addMouseListener(new MouseAdapter() {
-                    @Override
-                    public void mouseClicked(MouseEvent e) {
+            // Add mouse listener to ALL cards - click plays if valid, shows message if not
+            cp.addMouseListener(new MouseAdapter() {
+                @Override
+                public void mouseClicked(MouseEvent e) {
+                    if (playable) {
                         handleResult(game.playCard(idx));
+                    } else {
+                        Player cur = game.getState().getCurrentPlayer();
+                        messageLabel.setText("This card does not match the active colour or the top card.");
                     }
-                });
-            }
+                }
+            });
             handPanel.add(cp);
         }
         handPanel.revalidate();
