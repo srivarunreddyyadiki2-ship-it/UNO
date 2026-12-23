@@ -17,13 +17,16 @@ public final class WelcomeUI {
         frame = new JFrame("UNO - Local Card Game (unofficial)");
         frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         frame.setLayout(new BorderLayout());
+        frame.getContentPane().setBackground(new Color(30, 30, 45));
 
         JLabel title = new JLabel("UNO", SwingConstants.CENTER);
-        title.setFont(new Font("SansSerif", Font.BOLD, 48));
+        title.setFont(new Font("SansSerif", Font.BOLD, 56));
+        title.setForeground(new Color(255, 215, 0));
         title.setBorder(BorderFactory.createEmptyBorder(30, 20, 0, 20));
 
         JLabel subtitle = new JLabel("A local 2-4 player card game", SwingConstants.CENTER);
         subtitle.setFont(new Font("SansSerif", Font.PLAIN, 18));
+        subtitle.setForeground(new Color(200, 200, 220));
         subtitle.setBorder(BorderFactory.createEmptyBorder(4, 20, 0, 20));
 
         JLabel disclaimer = new JLabel("<html><div style='text-align:center; width:420px'>"
@@ -31,7 +34,7 @@ public final class WelcomeUI {
                 + "not affiliated with Mattel. Uses original artwork.</div></html>",
                 SwingConstants.CENTER);
         disclaimer.setFont(new Font("SansSerif", Font.PLAIN, 12));
-        disclaimer.setForeground(new Color(120, 0, 0));
+        disclaimer.setForeground(new Color(200, 150, 150));
         disclaimer.setBorder(BorderFactory.createEmptyBorder(12, 20, 0, 20));
 
         JPanel buttons = new JPanel(new GridLayout(0, 1, 10, 10));

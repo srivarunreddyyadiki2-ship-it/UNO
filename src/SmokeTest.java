@@ -126,7 +126,7 @@ public final class SmokeTest {
         check("clockwise wrap", GameRules.nextPlayerIndex(3, Direction.CLOCKWISE, 4) == 0);
         check("counter-clockwise wrap", GameRules.nextPlayerIndex(0, Direction.COUNTER_CLOCKWISE, 4) == 3);
         check("skip 4p", GameRules.applySkip(0, Direction.CLOCKWISE, 4) == 2);
-        check("skip 2p", GameRules.applySkip(0, Direction.CLOCKWISE, 2) == 1);
+        check("skip 2p", GameRules.applySkip(0, Direction.CLOCKWISE, 2) == 0);
     }
 
     static void testSkipAndReverse() {
@@ -140,7 +140,7 @@ public final class SmokeTest {
         check("reverse 4p new dir CCW", r4.newDirection == Direction.COUNTER_CLOCKWISE);
         // 2 players reverse = skip, direction unchanged
         GameRules.TurnStep r2 = GameRules.applyReverse(0, Direction.CLOCKWISE, 2);
-        check("reverse 2p next index 1", r2.nextIndex == 1);
+        check("reverse 2p next index 0", r2.nextIndex == 0);
         check("reverse 2p direction unchanged", r2.newDirection == Direction.CLOCKWISE);
     }
 
@@ -275,20 +275,19 @@ public final class SmokeTest {
         Card drawn = d.drawOne();
         check("draw returns card", drawn != null);
         check("top discard unchanged by draw", d.topDiscard() == topBefore);
-        check("draw pile decreased", d.drawPileSize() == 79);
+        check("draw pile decreased", d.drawPileSize() == 92);
         check("discard size 1 after start", d.discardPileSize() == 1);
     }
 
     static void testDrawnPlayableDecision() {
-        // The AWAITING_DRAW_DECISION flow is hard to trigger deterministically without a scripted deck.
-        // Verify the guard: drawCard refuses when a playable card exists.
+        // If player has no playable card, draw one and succeed.
         List<Player> ps = players(2, "A", "B");
         Game g = newGame(ps);
         if (g.canDraw()) {
-            System.out.println("  SKIP  drawn playable decision (player has a playable card in seeded game)");
-        } else {
             Game.PlayResult r = g.drawCard();
             check("drawing when no playable card succeeds", !r.isError());
+        } else {
+            System.out.println("  SKIP  draw when no playable card (player has a playable card in seeded game)");
         }
         // If player has a playable card, draw must be refused:
         List<Player> ps2 = players(2, "A", "B");

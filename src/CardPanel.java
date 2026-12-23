@@ -8,14 +8,15 @@ import java.awt.*;
  */
 public final class CardPanel extends JPanel {
 
-    public static final int WIDTH = 92;
-    public static final int HEIGHT = 132;
+    public static final int WIDTH = 96;
+    public static final int HEIGHT = 140;
 
-    private final Card card;          // may be null for a card back
+    private Card card;          // may be null for a card back
     private final boolean cardBack;
     private final boolean playable;   // used to highlight playable cards in the hand
     private final boolean selected;
     private final boolean dimmed;
+    private transient boolean hovered;
 
     public CardPanel(Card card, boolean cardBack, boolean playable, boolean selected, boolean dimmed) {
         this.card = card;
@@ -23,9 +24,22 @@ public final class CardPanel extends JPanel {
         this.playable = playable;
         this.selected = selected;
         this.dimmed = dimmed;
+        this.hovered = false;
         setPreferredSize(new Dimension(WIDTH, HEIGHT));
         setMinimumSize(new Dimension(WIDTH, HEIGHT));
         setMaximumSize(new Dimension(WIDTH, HEIGHT));
+        setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
+    }
+
+    public void setHovered(boolean hovered) {
+        this.hovered = hovered;
+        repaint();
+    }
+
+    /** Updates the card and repaints. Useful for refreshing the top discard card. */
+    public void setCard(Card newCard) {
+        this.card = newCard;
+        repaint();
     }
 
     @Override
@@ -80,9 +94,13 @@ public final class CardPanel extends JPanel {
             g2.fillRoundRect(0, 0, getWidth(), getHeight(), 14, 14);
 
             // Border: highlight when selected, thin otherwise.
+            // Add hover highlight effect
             if (selected) {
                 g2.setColor(Color.YELLOW);
                 g2.setStroke(new BasicStroke(4));
+            } else if (hovered) {
+                g2.setColor(new Color(255, 255, 0));  // Gold hover
+                g2.setStroke(new BasicStroke(3));
             } else if (playable) {
                 g2.setColor(new Color(255, 255, 255));
                 g2.setStroke(new BasicStroke(2));

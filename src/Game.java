@@ -345,7 +345,14 @@ public final class Game {
         if (!GameRules.isPlayable(card, state.getActiveColour(), deck.topDiscard())) {
             return PlayResult.error("That card is not playable.");
         }
-        return playCardInternal(current, card, handIndex);
+        // playCardInternal requires IN_PROGRESS status; temporarily allow it.
+        Status previous = status;
+        status = Status.IN_PROGRESS;
+        PlayResult r = playCardInternal(current, card, handIndex);
+        if (r.isError()) {
+            status = previous;
+        }
+        return r;
     }
 
     /** Keeps the drawn playable card; it stays in hand and the turn ends. */
