@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>UNO - Local Card Game</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div class="container">
+    <!-- Welcome Screen -->
+    <div id="welcomeScreen" class="screen active">
+      <h1>UNO</h1>
+      <p>A local 2-4 player card game</p>
+      <div class="buttons">
+        <button id="btnNewGame" class="btn-primary">New Game</button>
+        <button id="btnHowTo" class="btn-secondary">How to Play</button>
+        <button id="btnExit" class="btn-secondary">Exit</button>
+      </div>
+    </div>
+
+    <!-- Game Screen -->
+    <div id="gameScreen" class="screen">
+      <!-- Top Card -->
+      <div id="topCardPanel" class="top-card-panel">
+        <div id="topCardLabel" class="card-label"></div>
+      </div>
+
+      <!-- Turn Indicator -->
+      <div id="turnLabel" class="turn-label"></div>
+
+      <!-- Active Color -->
+      <div id="activeColorLabel" class="active-color-label"></div>
+
+      <!-- Players -->
+      <div id="playerArea" class="player-area"></div>
+
+      <!-- Hand -->
+      <div id="handPanel" class="hand-panel"></div>
+
+      <!-- Action Buttons -->
+      <div id="actionButtons" class="action-buttons">
+        <button id="btnDrawCard" class="action-btn">Draw Card</button>
+        <button id="btnUno" class="action-btn">Say UNO</button>
+        <button id="btnCatchUno" class="action-btn">Catch UNO</button>
+        <button id="btnMainMenu" class="action-btn">Main Menu</button>
+      </div>
+    </div>
+
+    <!-- Game Over Screen -->
+    <div id="gameOverScreen" class="screen game-over">
+      <h2>Game Over</h2>
+      <p id="gameOverWinner"></p>
+      <div class="buttons">
+        <button id="btnPlayAgain" class="btn-primary">Play Again</button>
+        <button id="btnChangePlayers" class="btn-secondary">Change Players</button>
+        <button id="btnMainMenu2" class="btn-secondary">Main Menu</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/game.js"></script>
+</body>
+</html>

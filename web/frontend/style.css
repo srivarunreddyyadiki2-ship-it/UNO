@@ -1,0 +1,80 @@
+/* UNO Game Styles */
+:root {
+  --bg-dark: #1e1e2d;
+  --bg-card: #26263a;
+  --bg-panel: #3e3e52;
+  --gold: #ffd700;
+  --text-light: #e0e0e0;
+  --text-muted: #78788c;
+  --text-dark: #202020;
+  --red: #e63946;
+  --yellow: #f4a261;
+  --green: #2a9d8f;
+  --blue: #457b9d;
+  --border: #6b6b80;
+  --select-yellow: #fff4a8;
+}
+
+/* Welcome Screen */
+#welcomeScreen { background: var(--bg-dark); }
+#welcomeScreen h1 { color: var(--gold); text-align: center; margin: 40px 0 20px; }
+#welcomeScreen p { color: var(--text-muted); text-align: center; }
+#welcomeScreen .buttons { display: flex; flex-direction: column; gap: 15px; align-items: center; }
+
+/* Game Screen */
+#gameScreen { background: var(--bg-dark); min-height: 600px; }
+.top-card-panel { width: 100%; height: 200px; display: flex; justify-content: center; align-items: center; position: relative; }
+.top-card-panel .card-label { position: absolute; bottom: 8px; font-size: 12px; color: var(--text-dark); }
+.turn-label { 
+  color: var(--gold); 
+  font-size: 20px; 
+  text-align: center; 
+  padding: 10px;
+  font-weight: bold;
+  margin-bottom: 5px;
+}
+.active-color-label {
+  color: var(--gold); 
+  font-size: 16px; 
+  text-align: center; 
+  padding: 5px;
+  font-weight: bold;
+}
+.player-area {
+  display: flex; justify-content: space-around; 
+  padding: 10px; 
+  margin: 10px 0;
+}
+.player {
+  text-align: center; 
+  min-width: 100px;
+  color: var(--text-light);
+  font-weight: bold;
+  background: var(--bg-panel);
+  padding: 5px;
+  border-radius: 8px;
+}
+.hand-panel { padding: 20px; }
+.action-buttons {
+  display: flex; justify-content: center; gap: 15px; 
+  margin: 20px 0; 
+}
+.action-btn {
+  background: var(--bg-panel);
+  color: var(--text-light);
+  border: 2px solid var(--border);
+  padding: 10px 20px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 14px;
+}
+.action-btn:hover { border-color: var(--gold); background: var(--select-yellow); color: var(--text-dark); }
+
+/* Game Over Screen */
+.game-over { display: flex; flex-direction: column; justify-content: center; align-items: center; height: 100%; }
+.game-over h2 { color: var(--gold); margin-bottom: 20px; }
+#gameOverWinner { color: var(--gold); font-size: 24px; margin-bottom: 30px; }
+
+/* Screens hidden */
+.screen { display: none; }
+.screen.active { display: block; }
