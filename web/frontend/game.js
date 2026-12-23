@@ -16,7 +16,7 @@ class UNOGame {
     this.playerArea = document.getElementById('playerArea');
     this.handPanel = document.getElementById('handPanel');
     this.actionButtons = document.getElementById('actionButtons');
-    this.btnDrawCard = document.getElementById('btnDrawCard');
+    this.drawPilePanel = document.getElementById('drawPilePanel');
     this.btnUno = document.getElementById('btnUno');
     this.btnCatchUno = document.getElementById('btnCatchUno');
     this.btnMainMenu = document.getElementById('btnMainMenu');
@@ -35,7 +35,6 @@ class UNOGame {
     document.getElementById('btnExit').addEventListener('click', () => window.close());
     
     // Game screen buttons
-    this.btnDrawCard.addEventListener('click', () => this.drawCard());
     this.btnUno.addEventListener('click', () => this.declareUno());
     this.btnCatchUno.addEventListener('click', () => this.catchUnoOpponent());
     this.btnMainMenu.addEventListener('click', () => this.goToMainMenu());
@@ -217,7 +216,6 @@ class UNOGame {
   }
 
   enablePlayButtons(enabled) {
-    this.btnDrawCard.disabled = !enabled;
     this.btnUno.disabled = !enabled;
     this.btnCatchUno.disabled = !enabled;
   }

@@ -30,13 +30,13 @@ public final class GameUI {
     private final JPanel handPanel = new JPanel();
     private final JLabel messageLabel = new JLabel(" ", SwingConstants.CENTER);
 
-    private final         JButton playButton = UIStyle.createButton("Play", UIStyle.BUTTON_FONT);
-    private final JButton         drawButton = UIStyle.createButton("Draw Card", UIStyle.BUTTON_FONT);
+    private final JButton playButton = UIStyle.createButton("Play", UIStyle.BUTTON_FONT);
     private final JButton unoButton = UIStyle.createButton("UNO", UIStyle.BUTTON_FONT);
     private final JButton catchButton = UIStyle.createButton("Catch UNO", UIStyle.BUTTON_FONT);
     private final JButton menuButton = UIStyle.createButton("Main Menu", UIStyle.BUTTON_FONT);
 
     private CardPanel topCardPanel;
+    private CardPanel drawPilePanel;
     private JPanel topCardContainer;
 
     public GameUI(List<String> names, GameStatusListener listener) {
@@ -48,11 +48,11 @@ public final class GameUI {
         frame.setLayout(new BorderLayout(UIStyle.GAP_MEDIUM, UIStyle.GAP_MEDIUM));
         UIStyle.applyDarkTheme(frame);
 
-        // NORTH: combine header (turn/colour) and top bar (top card) into one panel
+        // NORTH: combine header (turn/colour), top bar (top card) and draw pile into one panel
         JPanel northPanel = new JPanel(new BorderLayout());
         northPanel.setBorder(BorderFactory.createEmptyBorder(4, 8, 0, 8));
         northPanel.add(buildHeader(), BorderLayout.NORTH);
-        northPanel.add(buildTopBar(), BorderLayout.SOUTH);
+        northPanel.add(buildTopAndDrawBar(), BorderLayout.SOUTH);
         frame.add(northPanel, BorderLayout.NORTH);
 
         // CENTER: opponents list
@@ -72,7 +72,6 @@ public final class GameUI {
         bottomBar.setBorder(BorderFactory.createEmptyBorder(4, 8, 8, 8));
         bottomBar.add(messageLabel, BorderLayout.NORTH);
         JPanel buttons = new JPanel(new FlowLayout(FlowLayout.CENTER, 10, 4));
-        buttons.add(drawButton);
         buttons.add(playButton);
         buttons.add(unoButton);
         buttons.add(catchButton);
@@ -81,7 +80,6 @@ public final class GameUI {
         southPanel.add(bottomBar, BorderLayout.SOUTH);
         frame.add(southPanel, BorderLayout.SOUTH);
 
-        drawButton.addActionListener(e -> handleResult(game.drawCard()));
         playButton.addActionListener(e -> handleResult(playSelected()));
         unoButton.addActionListener(e -> handleResult(game.declareUno()));
         catchButton.addActionListener(e -> handleResult(game.catchUno()));
@@ -118,7 +116,7 @@ public final class GameUI {
         return header;
     }
 
-    private JPanel buildTopBar() {
+    private JPanel buildTopAndDrawBar() {
         JPanel bar = new JPanel(new BorderLayout());
         bar.setBorder(BorderFactory.createEmptyBorder(4, 8, 0, 8));
 
@@ -130,7 +128,26 @@ public final class GameUI {
         left.add(topCardPanel);
         bar.add(left, BorderLayout.WEST);
 
+        // Draw pile: a visible stack of cards; clicking it draws a card.
         JPanel right = new JPanel(new FlowLayout(FlowLayout.RIGHT));
+        right.add(new JLabel("Draw pile:"));
+        drawPilePanel = new CardPanel(null, true, false, false, false);
+        drawPilePanel.setPreferredSize(new Dimension(CardPanel.WIDTH, CardPanel.HEIGHT));
+        drawPilePanel.addMouseListener(new MouseAdapter() {
+            @Override
+            public void mouseClicked(MouseEvent e) {
+                handleResult(game.drawCard());
+            }
+            @Override
+            public void mouseEntered(MouseEvent e) {
+                drawPilePanel.setHovered(true);
+            }
+            @Override
+            public void mouseExited(MouseEvent e) {
+                drawPilePanel.setHovered(false);
+            }
+        });
+        right.add(drawPilePanel);
         bar.add(right, BorderLayout.EAST);
 
         return bar;
@@ -200,7 +217,6 @@ public final class GameUI {
 
         // Buttons
         playButton.setEnabled(false); // cards play by click when playable
-        drawButton.setEnabled(game.canDraw());
         unoButton.setEnabled(game.canDeclareUno());
         catchButton.setEnabled(game.canCatchUno());
 
