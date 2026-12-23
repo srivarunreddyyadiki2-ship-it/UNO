@@ -102,14 +102,19 @@ function handleWsMessage(ws, msg) {
       }
       const playerIndex = room.clients.size;
       room.clients.set(ws, playerIndex);
-      room.playerNames.push(msg.playerName || `Player ${playerIndex + 1}`);
+      if (room.playerNames.length <= playerIndex) {
+        room.playerNames.push(msg.playerName || `Player ${playerIndex + 1}`);
+      }
       ws.send(JSON.stringify({ type: 'joined', roomCode: msg.roomCode, playerIndex, playerCount: room.clients.size }));
       broadcastRoom(msg.roomCode, { type: 'player_joined', playerIndex, playerName: msg.playerName, playerCount: room.clients.size }, ws);
       break;
     }
     case 'start_game': {
       const room = rooms.get(msg.roomCode);
-      if (!room) return;
+      if (!room) {
+        ws.send(JSON.stringify({ type: 'error', message: 'Room not found' }));
+        return;
+      }
       let players;
       if (msg.playerNames && Array.isArray(msg.playerNames) && msg.playerNames.length >= 2) {
         players = msg.playerNames.map((name, i) => ({ id: i, name, hand: [] }));
@@ -127,7 +132,7 @@ function handleWsMessage(ws, msg) {
           players.push({ id: i, name: (room.playerNames && room.playerNames[i]) ? room.playerNames[i] : `Player ${i + 1}`, hand: [] });
         }
       }
-      const game = new Game(players);
+      const game = new Game(players, (update) => broadcastRoom(msg.roomCode, update));
       room.game = game;
       broadcastRoom(msg.roomCode, { type: 'game_started', state: game.getGameState() });
       break;
@@ -135,11 +140,6 @@ function handleWsMessage(ws, msg) {
     case 'play_card': {
       const room = rooms.get(msg.roomCode);
       if (!room || !room.game) return;
-      const playerIndex = room.clients.get(ws);
-      if (playerIndex !== room.game.currentPlayerIndex) {
-        ws.send(JSON.stringify({ type: 'error', message: 'Not your turn' }));
-        return;
-      }
       const result = room.game.playCard(msg.handIndex);
       if (result.error) {
         ws.send(JSON.stringify({ type: 'error', message: result.error }));
@@ -162,11 +162,6 @@ function handleWsMessage(ws, msg) {
     case 'draw_card': {
       const room = rooms.get(msg.roomCode);
       if (!room || !room.game) return;
-      const playerIndex = room.clients.get(ws);
-      if (playerIndex !== room.game.currentPlayerIndex) {
-        ws.send(JSON.stringify({ type: 'error', message: 'Not your turn' }));
-        return;
-      }
       const result = room.game.drawCardForCurrent();
       broadcastRoom(msg.roomCode, { type: 'card_drawn', result, state: room.game.getGameState() });
       break;
@@ -188,7 +183,7 @@ function handleWsMessage(ws, msg) {
     case 'declare_uno': {
       const room = rooms.get(msg.roomCode);
       if (!room || !room.game) return;
-      const playerIndex = room.clients.get(ws);
+      const playerIndex = room.game.currentPlayerIndex;
       const result = room.game.declareUno(playerIndex);
       broadcastRoom(msg.roomCode, { type: 'uno_declared', playerIndex, result });
       break;
@@ -196,8 +191,13 @@ function handleWsMessage(ws, msg) {
     case 'catch_uno': {
       const room = rooms.get(msg.roomCode);
       if (!room || !room.game) return;
-      const result = room.game.catchUno(msg.targetIndex);
-      broadcastRoom(msg.roomCode, { type: 'uno_caught', result, state: room.game.getGameState() });
+      const game = room.game;
+      const count = game.players.length;
+      const step = game.direction === 'CW' ? 1 : -1;
+      let targetIndex = (game.currentPlayerIndex - step + count) % count;
+      if (typeof msg.targetIndex === 'number') targetIndex = msg.targetIndex;
+      const result = game.catchUno(targetIndex);
+      broadcastRoom(msg.roomCode, { type: 'uno_caught', result, state: game.getGameState() });
       break;
     }
   }

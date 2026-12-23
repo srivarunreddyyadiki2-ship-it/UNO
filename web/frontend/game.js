@@ -4,6 +4,7 @@ class UNOGame {
     this.playerName = '';
     this.roomCode = '';
     this.playerIndex = -1;
+    this.state = null;
     
     // DOM Elements
     this.welcomeScreen = document.getElementById('welcomeScreen');
@@ -71,15 +72,8 @@ class UNOGame {
       case 'joined':
         this.playerIndex = msg.playerIndex;
         this.roomCode = msg.roomCode;
-        if (msg.playerCount === 1) {
-          // First player joined
-          // Since we already collected both names in showPromptForName,
-          // try to start the game
-          this.socket.send(JSON.stringify({ type: 'start_game' }));
-        } else {
-          this.showGameScreen();
-          this.socket.send(JSON.stringify({ type: 'start_game' }));
-        }
+        // Both names were sent when the room was created, so start right away.
+        this.send({ type: 'start_game' });
         break;
       case 'game_started':
         this.showGameScreen();
@@ -94,16 +88,36 @@ class UNOGame {
       case 'colour_chosen':
         this.updateAfterColour(msg.result, msg.state);
         break;
+      case 'drawn_played':
+      case 'drawn_kept':
+      case 'uno_caught':
+        this.renderState(msg.state);
+        break;
+      case 'uno_declared':
+        if (msg.result && msg.result.error) alert(msg.result.error);
+        break;
+      case 'uno_penalty':
+        alert(`${msg.playerName} did not say UNO and draws 2 cards.`);
+        this.renderState(msg.state);
+        break;
       case 'player_joined':
-        this.addPlayerToUI(msg.playerIndex, msg.playerName, msg.playerCount);
         break;
       case 'player_left':
-        this.removePlayerFromUI(msg.playerCount);
         break;
       case 'game_over':
         this.showGameOver(msg.winnerIndex, msg.winnerName);
         break;
+      case 'error':
+        alert(msg.message || 'Server error');
+        break;
     }
+  }
+
+  send(payload) {
+    if (!this.socket || this.socket.readyState !== WebSocket.OPEN) return;
+    const msg = { ...payload };
+    if (this.roomCode && !msg.roomCode) msg.roomCode = this.roomCode;
+    this.socket.send(JSON.stringify(msg));
   }
 
   showRoomPrompt() {
@@ -129,8 +143,8 @@ class UNOGame {
 
   showGameScreen() {
     this.welcomeScreen.classList.remove('active');
+    this.gameOverScreen.classList.remove('active');
     this.gameScreen.classList.add('active');
-    this.updateUI();
   }
 
   showHowToPlay() {
@@ -161,59 +175,91 @@ class UNOGame {
   }
 
   setupGame(state) {
-    // Create player areas
-    this.playerArea.innerHTML = '';
-    for (let i = 0; i < state.players.length; i++) {
-      const playerDiv = document.createElement('div');
-      playerDiv.className = `player${i === state.currentPlayerIndex ? ' current' : ''}`;
-      playerDiv.textContent = state.players[i].name;
-      this.playerArea.appendChild(playerDiv);
-    }
-    this.updateTurnAndColor(state);
-    this.renderTopCard(state.topDiscard);
+    this.state = state;
+    this.renderState(state);
     this.enablePlayButtons(true);
   }
 
   setupGameAgain() {
-    // Re-connect and start new game
-    this.socket.send(JSON.stringify({ type: 'start_game' }));
+    this.send({ type: 'start_game' });
   }
 
-  updateAfterCardPlay(result, state) {
-    this.renderTopCard(state.topDiscard);
+  renderState(state) {
+    if (!state) return;
+    this.state = state;
+    this.renderPlayers(state);
     this.updateTurnAndColor(state);
-    this.enablePlayButtons(state.status === 'IN_PROGRESS');
-    if (state.winner) this.showGameOverWithWinner(state.winner.index, state.winner.name);
-  }
-
-  updateAfterDraw(result, state) {
     this.renderTopCard(state.topDiscard);
-    this.updateTurnAndColor(state);
+    this.renderHand(state);
     this.enablePlayButtons(state.status === 'IN_PROGRESS');
-    if (result.playable) {
-      // Show playable hint - card at end of hand
-      const lastCard = state.players[state.currentPlayerIndex].hand[state.players[state.currentPlayerIndex].hand.length - 1];
-      this.flashPlayableCard(lastCard);
+    if (state.status === 'IN_PROGRESS' && state.hand && state.hand.length === 1) {
+      this.turnLabel.textContent += ' - Say UNO within 5 seconds!';
     }
   }
 
+  renderPlayers(state) {
+    this.playerArea.innerHTML = '';
+    for (let i = 0; i < state.players.length; i++) {
+      const playerDiv = document.createElement('div');
+      playerDiv.className = `player${i === state.currentPlayerIndex ? ' current' : ''}`;
+      playerDiv.textContent = `${state.players[i].name} (${state.players[i].cardCount})`;
+      this.playerArea.appendChild(playerDiv);
+    }
+  }
+
+  renderHand(state) {
+    this.handPanel.innerHTML = '';
+    const hand = state.hand || [];
+    hand.forEach((card, index) => {
+      const cardDiv = this.createCardElement(card);
+      cardDiv.addEventListener('click', () => this.playCard(index));
+      this.handPanel.appendChild(cardDiv);
+    });
+  }
+
+  createCardElement(card) {
+    const cardDiv = document.createElement('div');
+    cardDiv.className = 'card';
+    const colors = { RED: 'red', YELLOW: 'yellow', GREEN: 'green', BLUE: 'blue', null: 'gray', undefined: 'gray' };
+    const color = colors[card.color] || 'gray';
+    cardDiv.style.background = color;
+    cardDiv.style.color = color === 'gray' ? 'white' : 'black';
+    cardDiv.textContent = card.symbol || card.type || '?';
+    return cardDiv;
+  }
+
+  updateAfterCardPlay(result, state) {
+    this.renderState(state);
+    if (state.winner) {
+      this.showGameOver(state.currentPlayerIndex, state.winner.name);
+      return;
+    }
+    if (state.status === 'AWAITING_COLOUR') {
+      this.promptColour();
+    }
+  }
+
+  promptColour() {
+    const input = prompt('Choose a colour: RED, YELLOW, GREEN, BLUE');
+    if (!input) return;
+    const colour = input.trim().toUpperCase();
+    if (!['RED', 'YELLOW', 'GREEN', 'BLUE'].includes(colour)) {
+      alert('Invalid colour. Use RED, YELLOW, GREEN or BLUE.');
+      return this.promptColour();
+    }
+    this.send({ type: 'choose_colour', colour });
+  }
+
+  updateAfterDraw(result, state) {
+    this.renderState(state);
+  }
+
   updateAfterColour(result, state) {
-    this.renderTopCard(state.topDiscard);
-    this.updateTurnAndColor(state);
-    this.enablePlayButtons(state.status === 'IN_PROGRESS');
-  }
-
-  updateUI() {
-    this.updateTurnAndColor({ topDiscard: this.getTopDiscard(), currentPlayerIndex: this.playerIndex, players: [], status: 'IN_PROGRESS', winner: null });
-  }
-
-  getTopDiscard() {
-    // Simplified - would need to get from server state
-    return null;
+    this.renderState(state);
   }
 
   updateTurnAndColor(state) {
-    if (state.currentPlayerIndex !== undefined) {
+    if (state.currentPlayerIndex !== undefined && state.players && state.players[state.currentPlayerIndex]) {
       this.turnLabel.textContent = `Turn: ${state.players[state.currentPlayerIndex].name}`;
     }
     if (state.activeColor) {
@@ -223,19 +269,8 @@ class UNOGame {
 
   renderTopCard(card) {
     if (!card) return;
-    const cardDiv = document.createElement('div');
-    cardDiv.className = 'card';
-    const colors = { RED: 'red', YELLOW: 'yellow', GREEN: 'green', BLUE: 'blue', null: 'gray' };
-    cardDiv.style.background = colors[card.color] || 'gray';
-    cardDiv.style.color = colors[card.color] === 'gray' ? 'white' : 'black';
-    cardDiv.textContent = card.type || '?';
-    this.topCardPanel.replaceChild(cardDiv, this.topCardLabel);
-  }
-
-  flashPlayableCard(card) {
-    const cardDivs = this.handPanel.querySelectorAll('.card');
-    if (cardDivs.length > 0) cardDivs[0].style.border = '2px solid var(--gold)';
-    setTimeout(() => { const cd = this.handPanel.querySelector('.card'); if (cd) cd.style.border = ''; }, 500);
+    this.topCardPanel.innerHTML = '';
+    this.topCardPanel.appendChild(this.createCardElement(card));
   }
 
   enablePlayButtons(enabled) {
@@ -244,20 +279,27 @@ class UNOGame {
   }
 
   showGameOver(winnerIndex, winnerName) {
+    this.gameScreen.classList.remove('active');
     this.gameOverWinner.textContent = `${winnerName} wins!`;
     this.gameOverScreen.classList.add('active');
   }
 
+  playCard(handIndex) {
+    if (!this.state || this.state.status !== 'IN_PROGRESS') return;
+    this.send({ type: 'play_card', handIndex });
+  }
+
   drawCard() {
-    this.socket.send(JSON.stringify({ type: 'draw_card' }));
+    if (!this.state || this.state.status !== 'IN_PROGRESS') return;
+    this.send({ type: 'draw_card' });
   }
 
   declareUno() {
-    this.socket.send(JSON.stringify({ type: 'declare_uno' }));
+    this.send({ type: 'declare_uno' });
   }
 
   catchUnoOpponent() {
-    this.socket.send(JSON.stringify({ type: 'catch_uno', targetIndex: (this.playerIndex + 1) % 4 }));
+    this.send({ type: 'catch_uno' });
   }
 }
 

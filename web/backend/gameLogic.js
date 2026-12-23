@@ -76,7 +76,7 @@ function nextPlayerIndex(current, direction, count) {
 }
 
 class Game {
-  constructor(players) {
+  constructor(players, onUpdate = null) {
     this.players = players; // array of {id, name, hand: []}
     this.drawPile = [];
     this.discardPile = [];
@@ -87,6 +87,8 @@ class Game {
     this.status = 'IN_PROGRESS';
     this.unoPendingIndex = -1;
     this.unoDeclared = new Set();
+    this.unoTimer = null;
+    this.onUpdate = onUpdate;
     this.pendingNextIndex = null;
     this.pendingSkip = false;
     this.pendingDrawCount = 0;
@@ -154,9 +156,17 @@ class Game {
 
     // Check win
     if (player.hand.length === 0) {
+      this.clearUnoTimer();
       this.winner = player;
       this.status = 'ROUND_OVER';
       return { win: player, card };
+    }
+
+    // UNO rule: one card left, the player has 5 seconds to say UNO
+    if (player.hand.length === 1) {
+      const playedIdx = this.currentPlayerIndex;
+      this.unoDeclared.delete(playedIdx);
+      this.startUnoTimer(playedIdx);
     }
 
     // Set active color for non-wild
@@ -185,8 +195,8 @@ class Game {
       this.currentPlayerIndex = nextPlayerIndex(next, this.direction, count);
     } else if (card.type === 'REVERSE') {
       if (count === 2) {
-        // Acts like skip
-        this.currentPlayerIndex = nextPlayerIndex(playedIdx, this.direction, count);
+        // With two players, Reverse acts like Skip: the same player goes again.
+        this.currentPlayerIndex = playedIdx;
       } else {
         this.direction = this.direction === 'CW' ? 'CCW' : 'CW';
         this.currentPlayerIndex = nextPlayerIndex(playedIdx, this.direction, count);
@@ -258,11 +268,38 @@ class Game {
     return { success: true };
   }
 
+  startUnoTimer(playerIdx) {
+    this.clearUnoTimer();
+    this.unoPendingIndex = playerIdx;
+    this.unoTimer = setTimeout(() => {
+      this.unoTimer = null;
+      const idx = this.unoPendingIndex;
+      this.unoPendingIndex = -1;
+      if (idx < 0 || this.status === 'ROUND_OVER') return;
+      const p = this.players[idx];
+      if (!p || p.hand.length !== 1 || this.unoDeclared.has(idx)) return;
+      // Penalty: draw 2 cards
+      for (let i = 0; i < 2; i++) p.hand.push(this.drawCard(idx));
+      if (this.onUpdate) {
+        this.onUpdate({ type: 'uno_penalty', playerIndex: idx, playerName: p.name, state: this.getGameState() });
+      }
+    }, 5000);
+  }
+
+  clearUnoTimer() {
+    if (this.unoTimer) {
+      clearTimeout(this.unoTimer);
+      this.unoTimer = null;
+    }
+    this.unoPendingIndex = -1;
+  }
+
   declareUno(playerIdx) {
     if (this.players[playerIdx].hand.length !== 1) {
       return { error: 'UNO can only be declared with exactly one card.' };
     }
     this.unoDeclared.add(playerIdx);
+    if (this.unoPendingIndex === playerIdx) this.clearUnoTimer();
     return { success: true };
   }
 
@@ -283,6 +320,7 @@ class Game {
         id: p.id, name: p.name, cardCount: p.hand.length,
         isCurrent: i === this.currentPlayerIndex
       })),
+      hand: this.players[this.currentPlayerIndex].hand,
       currentPlayerIndex: this.currentPlayerIndex,
       activeColor: this.activeColor,
       topDiscard: this.getTopDiscard(),

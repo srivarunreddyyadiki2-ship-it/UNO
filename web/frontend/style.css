@@ -74,8 +74,17 @@
   background: var(--bg-panel);
   padding: 5px;
   border-radius: 8px;
+  border: 2px solid transparent;
 }
-.hand-panel { padding: 20px; }
+.hand-panel { padding: 20px; display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; min-height: 140px; }
+.card {
+  width: 80px; height: 120px; border-radius: 8px;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-weight: bold; font-size: 18px; cursor: pointer;
+  border: 2px solid var(--border); user-select: none;
+}
+.hand-panel .card:hover { border-color: var(--gold); transform: translateY(-4px); }
+.player.current { border: 2px solid var(--gold); }
 .action-buttons {
   display: flex; justify-content: center; gap: 15px; 
   margin: 20px 0; 
