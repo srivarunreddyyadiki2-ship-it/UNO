@@ -58,15 +58,19 @@ public final class CardPanel extends JPanel {
 
             // Card face.
             Color bg;
-            switch (card.getColor()) {
-                case RED: bg = new Color(214, 60, 60); break;
-                case YELLOW: bg = new Color(240, 200, 60); break;
-                case GREEN: bg = new Color(60, 170, 90); break;
-                case BLUE: bg = new Color(60, 110, 220); break;
-                default: bg = new Color(240, 240, 240); break; // unlabelled wild before choice
-            }
-            if (card.isWild() && card.getColor() == null) {
+            // Get card color, may be null for Wild / Wild Draw Four
+            CardColor color = card.getColor();
+            if (card.isWild() && color == null) {
+                // Wild card before choice: grey background
                 bg = new Color(240, 240, 240);
+            } else {
+                switch (color) {
+                    case RED: bg = new Color(214, 60, 60); break;
+                    case YELLOW: bg = new Color(240, 200, 60); break;
+                    case GREEN: bg = new Color(60, 170, 90); break;
+                    case BLUE: bg = new Color(60, 110, 220); break;
+                    default: bg = new Color(240, 240, 240);
+                }
             }
             if (dimmed) {
                 bg = bg.darker().darker();
@@ -89,9 +93,9 @@ public final class CardPanel extends JPanel {
             g2.drawRoundRect(1, 1, getWidth() - 2, getHeight() - 2, 13, 13);
 
             // Text: colour name + symbol. Dark text on light backgrounds.
-            boolean light = (card.getColor() == CardColor.YELLOW)
-                    || (card.getColor() == null);
-            Color textColor = light ? new Color(20, 20, 20) : Color.WHITE;
+            // Determine if we should use dark text (for light backgrounds)
+            boolean lightBg = bg.getRed() > 150 || bg.getGreen() > 150 || bg.getBlue() > 150;
+            Color textColor = lightBg ? new Color(20, 20, 20) : Color.WHITE;
 
             Font face = new Font("SansSerif", Font.BOLD, 18);
             g2.setFont(face);
@@ -104,14 +108,16 @@ public final class CardPanel extends JPanel {
             g2.drawString(symbol, sx, sy);
 
             // Colour label (never colour alone).
+            // If color is null (Wild), display "Wild"
+            String colorLabel = (color == null ? "Wild" : color.getDisplayName());
             g2.setFont(new Font("SansSerif", Font.PLAIN, 11));
-            String colorLabel = (card.getColor() == null ? "Wild" : card.getColor().getDisplayName());
             fm = g2.getFontMetrics();
             int cx = (getWidth() - fm.stringWidth(colorLabel)) / 2;
             g2.drawString(colorLabel, cx, getHeight() - 18);
 
             // Non-playable hint in the hand.
-            if (!playable && !dimmed && card.getColor() != null) {
+            // Only show hint if card has a color (not a Wild before choice)
+            if (!playable && !dimmed && color != null) {
                 g2.setFont(new Font("SansSerif", Font.ITALIC, 10));
                 g2.setColor(new Color(255, 255, 255));
                 String hint = "not playable";

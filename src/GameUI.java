@@ -44,16 +44,24 @@ public final class GameUI {
         frame.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
         frame.setLayout(new BorderLayout(8, 8));
 
-        buildHeader();
+        // NORTH: combine header (turn/colour) and top bar (top card) into one panel
+        JPanel northPanel = new JPanel(new BorderLayout());
+        northPanel.setBorder(BorderFactory.createEmptyBorder(4, 8, 0, 8));
+        northPanel.add(buildHeader(), BorderLayout.NORTH);
+        northPanel.add(buildTopBar(), BorderLayout.SOUTH);
+        frame.add(northPanel, BorderLayout.NORTH);
 
+        // CENTER: opponents list
         opponentPanel.setLayout(new FlowLayout(FlowLayout.CENTER, 20, 4));
         opponentPanel.setBorder(BorderFactory.createEmptyBorder(4, 8, 0, 8));
         frame.add(opponentPanel, BorderLayout.CENTER);
 
+        // SOUTH: combine hand panel and bottom bar (buttons) into one panel
+        JPanel southPanel = new JPanel(new BorderLayout());
+        southPanel.setBorder(BorderFactory.createEmptyBorder(4, 8, 8, 8));
         handPanel.setLayout(new FlowLayout(FlowLayout.CENTER, 8, 8));
         handPanel.setBorder(BorderFactory.createEmptyBorder(8, 8, 8, 8));
-        frame.add(handPanel, BorderLayout.SOUTH);
-
+        southPanel.add(handPanel, BorderLayout.NORTH);
         JPanel bottomBar = new JPanel(new BorderLayout());
         bottomBar.setBorder(BorderFactory.createEmptyBorder(4, 8, 8, 8));
         bottomBar.add(messageLabel, BorderLayout.NORTH);
@@ -64,9 +72,8 @@ public final class GameUI {
         buttons.add(catchButton);
         buttons.add(menuButton);
         bottomBar.add(buttons, BorderLayout.CENTER);
-        frame.add(bottomBar, BorderLayout.SOUTH);
-
-        buildTopBar();
+        southPanel.add(bottomBar, BorderLayout.SOUTH);
+        frame.add(southPanel, BorderLayout.SOUTH);
 
         drawButton.addActionListener(e -> handleResult(game.drawCard()));
         playButton.addActionListener(e -> handleResult(playSelected()));
@@ -95,22 +102,23 @@ public final class GameUI {
         return players;
     }
 
-    private void buildHeader() {
+    private JPanel buildHeader() {
         turnLabel.setFont(new Font("SansSerif", Font.BOLD, 22));
         activeColorLabel.setFont(new Font("SansSerif", Font.BOLD, 16));
         JPanel header = new JPanel(new GridLayout(2, 1));
         header.add(turnLabel);
         header.add(activeColorLabel);
         header.setBorder(BorderFactory.createEmptyBorder(8, 8, 0, 8));
-        frame.add(header, BorderLayout.NORTH);
+        return header;
     }
 
-    private void buildTopBar() {
+    private JPanel buildTopBar() {
         JPanel bar = new JPanel(new BorderLayout());
         bar.setBorder(BorderFactory.createEmptyBorder(4, 8, 0, 8));
 
         JPanel left = new JPanel(new FlowLayout(FlowLayout.LEFT));
         left.add(new JLabel("Top card:"));
+        // Create the top card panel - will be updated in refresh()
         topCardPanel = new CardPanel(game.getDeck().topDiscard(), false, false, false, false);
         topCardPanel.setPreferredSize(new Dimension(CardPanel.WIDTH, CardPanel.HEIGHT));
         left.add(topCardPanel);
@@ -119,7 +127,7 @@ public final class GameUI {
         JPanel right = new JPanel(new FlowLayout(FlowLayout.RIGHT));
         bar.add(right, BorderLayout.EAST);
 
-        frame.add(bar, BorderLayout.NORTH);
+        return bar;
     }
 
     /** Rebuilds the hand and refreshes labels/buttons from game state. */
@@ -131,10 +139,14 @@ public final class GameUI {
         activeColorLabel.setText("Active colour: " + state.getActiveColour()
                 + "  [" + colorSwatch(colorFor(state.getActiveColour())) + "]");
 
-        if (topCardPanel != null) {
-            topCardPanel = new CardPanel(game.getDeck().topDiscard(), false, false, false, false);
-            topCardPanel.setPreferredSize(new Dimension(CardPanel.WIDTH, CardPanel.HEIGHT));
-        }
+        // **UPDATE: Refresh the top card display by creating a new CardPanel
+        // and replacing the one in the north panel
+        northPanel.remove(topCardPanel);  // remove old card panel
+        topCardPanel = new CardPanel(game.getDeck().topDiscard(), false, false, false, false); // create new one with current top card
+        topCardPanel.setPreferredSize(new Dimension(CardPanel.WIDTH, CardPanel.HEIGHT));
+        northPanel.add(topCardPanel, BorderLayout.SOUTH);  // add refreshed card to panel
+        northPanel.revalidate();  // refresh the layout
+        northPanel.repaint();     // repaint the component
 
         // Opponents + current (counts only for others)
         opponentPanel.removeAll();
@@ -169,7 +181,6 @@ public final class GameUI {
                     if (playable) {
                         handleResult(game.playCard(idx));
                     } else {
-                        Player cur = game.getState().getCurrentPlayer();
                         messageLabel.setText("This card does not match the active colour or the top card.");
                     }
                 }
