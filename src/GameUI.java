@@ -29,6 +29,11 @@ public final class GameUI {
     private final JPanel opponentPanel = new JPanel();
     private final JPanel handPanel = new JPanel();
     private final JLabel messageLabel = new JLabel(" ", SwingConstants.CENTER);
+    private final JLabel centeredMessageLabel = new JLabel(" ", SwingConstants.CENTER);
+    private transient Timer messageTimer;
+    private transient JLabel flashingLabel = null;
+    private static final long MESSAGE_DISPLAY_TIME = 3000;
+    private JLabel activeMessageLabel = null;
 
     private final JButton playButton = UIStyle.createButton("Play", UIStyle.BUTTON_FONT);
     private final JButton unoButton = UIStyle.createButton("UNO", UIStyle.BUTTON_FONT);
@@ -59,7 +64,23 @@ public final class GameUI {
         opponentPanel.setLayout(new FlowLayout(FlowLayout.CENTER, 20, 4));
         opponentPanel.setBorder(BorderFactory.createEmptyBorder(4, 8, 0, 8));
         opponentPanel.setOpaque(false);
-        frame.add(opponentPanel, BorderLayout.CENTER);
+
+        // Create a center wrapper panel for opponents and centered message
+        JPanel centerWrapper = new JPanel(new BorderLayout());
+        centerWrapper.setOpaque(false);
+        centerWrapper.add(opponentPanel, BorderLayout.CENTER);
+
+        // Add centered message label overlay
+        centeredMessageLabel.setFont(new Font("SansSerif", Font.BOLD, 16));
+        centeredMessageLabel.setForeground(new Color(255, 255, 255));
+        centeredMessageLabel.setOpaque(true);
+        centeredMessageLabel.setBackground(new Color(0, 0, 0, 180));
+        centeredMessageLabel.setBorder(BorderFactory.createEmptyBorder(10, 20, 10, 20));
+        centeredMessageLabel.setVisible(false);
+        centeredMessageLabel.setHorizontalAlignment(SwingConstants.CENTER);
+        centerWrapper.add(centeredMessageLabel, BorderLayout.SOUTH);
+
+        frame.add(centerWrapper, BorderLayout.CENTER);
 
         // SOUTH: combine hand panel and bottom bar (buttons) into one panel
         JPanel southPanel = new JPanel(new BorderLayout());
@@ -284,7 +305,7 @@ public final class GameUI {
 
     private void handleResult(Game.PlayResult r) {
         if (r.isError()) {
-            messageLabel.setText("Cannot play: " + r.message);
+            showMessage("Cannot play: " + r.message);
             return;
         }
         if (r.isAwaitingColour()) {
@@ -294,6 +315,7 @@ public final class GameUI {
             return;
         }
         if (r.isAwaitingDrawDecision()) {
+            // Show decision dialog for play/keep choice
             int choice = JOptionPane.showOptionDialog(frame,
                     r.message + "\n\nPlay it (turn ends) or keep it?",
                     "Drawn playable card", JOptionPane.YES_NO_OPTION,
@@ -308,6 +330,7 @@ public final class GameUI {
             return;
         }
         if (r.isAwaitingUno()) {
+            // Show dialog for UNO declaration choice
             int choice = JOptionPane.showOptionDialog(frame,
                     "You have one card. Declare UNO?",
                     "UNO", JOptionPane.YES_NO_OPTION,
@@ -326,6 +349,29 @@ public final class GameUI {
             return;
         }
         refresh();
+    }
+
+    /**
+     * Shows a message in the middle of the form for 3 seconds, then clears it.
+     * Used for error messages, info messages, and game status updates.
+     */
+    private void showMessage(String text) {
+        centeredMessageLabel.setText(text);
+        centeredMessageLabel.setVisible(true);
+
+        // Stop any existing timer
+        if (messageTimer != null) {
+            messageTimer.stop();
+        }
+
+        // Start a timer to clear the message after 3 seconds
+        messageTimer = new Timer((int) MESSAGE_DISPLAY_TIME, e -> {
+            centeredMessageLabel.setText(" ");
+            centeredMessageLabel.setVisible(false);
+            messageTimer.stop();
+            messageTimer = null;
+        });
+        messageTimer.start();
     }
 
     private void showGameOver(String message) {

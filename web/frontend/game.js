@@ -1,4 +1,39 @@
 class UNOGame {
+  /**
+   * Shows a temporary notification message in the center of the screen.
+   * Disappears after 3 seconds automatically.
+   */
+  showNotification(message) {
+    // Remove any existing notification first
+    const existing = document.getElementById('uno-notification');
+    if (existing) existing.remove();
+
+    const div = document.createElement('div');
+    div.id = 'uno-notification';
+    div.textContent = message;
+    div.style.position = 'fixed';
+    div.style.top = '50%';
+    div.style.left = '50%';
+    div.style.transform = 'translate(-50%, -50%)';
+    div.style.background = 'rgba(0, 0, 0, 0.8)';
+    div.style.color = 'white';
+    div.style.padding = '12px 24px';
+    div.style.borderRadius = '8px';
+    div.style.fontFamily = 'SansSerif';
+    div.style.fontSize = '14px';
+    div.style.zIndex = '1000';
+    div.style.boxShadow = '0 4px 12px rgba(0,0,0,0.5)';
+    div.style.maxWidth = '80%';
+    div.style.textAlign = 'center';
+    document.body.appendChild(div);
+
+    // Auto-remove after 3 seconds
+    setTimeout(() => {
+      div.style.opacity = '0';
+      div.style.transition = 'opacity 0.5s';
+      setTimeout(() => div.remove(), 500);
+    }, 3000);
+  }
   constructor() {
     this.socket = null;
     this.playerName = '';
@@ -98,7 +133,7 @@ class UNOGame {
         break;
       case 'card_drawn':
         if (msg.result && msg.result.error) {
-          alert(msg.result.error);
+          this.showNotification(msg.result.error);
           break;
         }
         this.updateAfterDraw(msg.result, msg.state);
@@ -112,10 +147,10 @@ class UNOGame {
         this.renderState(msg.state);
         break;
       case 'uno_declared':
-        if (msg.result && msg.result.error) alert(msg.result.error);
+        if (msg.result && msg.result.error) this.showNotification(msg.result.error);
         break;
       case 'uno_penalty':
-        alert(`${msg.playerName} did not say UNO and draws 2 cards.`);
+        this.showNotification(`${msg.playerName} did not say UNO and draws 2 cards.`);
         this.renderState(msg.state);
         break;
       case 'player_joined':
@@ -126,7 +161,7 @@ class UNOGame {
         this.showGameOver(msg.winnerIndex, msg.winnerName);
         break;
       case 'error':
-        alert(msg.message || 'Server error');
+        this.showNotification(msg.message || 'Server error');
         break;
     }
   }
@@ -166,7 +201,7 @@ class UNOGame {
   }
 
   showHowToPlay() {
-    alert('UNO Rules: Match by colour or number. Wild cards choose colour. First to 0 cards wins.');
+    this.showNotification('UNO Rules: Match by colour or number. Wild cards choose colour. First to 0 cards wins.');
   }
 
   goToMainMenu() {
@@ -312,7 +347,7 @@ class UNOGame {
   drawCard() {
     if (!this.state || this.state.status !== 'IN_PROGRESS') return;
     if (this.state.hasDrawn) {
-      alert('You already drew a card. Play a card or press Next.');
+      this.showNotification('You already drew a card. Play a card or press Next.');
       return;
     }
     this.send({ type: 'draw_card' });

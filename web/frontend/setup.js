@@ -1,3 +1,33 @@
+function showNotification(message) {
+  const existing = document.getElementById('uno-notification');
+  if (existing) existing.remove();
+
+  const div = document.createElement('div');
+  div.id = 'uno-notification';
+  div.textContent = message;
+  div.style.position = 'fixed';
+  div.style.top = '50%';
+  div.style.left = '50%';
+  div.style.transform = 'translate(-50%, -50%)';
+  div.style.background = 'rgba(0, 0, 0, 0.8)';
+  div.style.color = 'white';
+  div.style.padding = '12px 24px';
+  div.style.borderRadius = '8px';
+  div.style.fontFamily = 'SansSerif';
+  div.style.fontSize = '14px';
+  div.style.zIndex = '1000';
+  div.style.boxShadow = '0 4px 12px rgba(0,0,0,0.5)';
+  div.style.maxWidth = '80%';
+  div.style.textAlign = 'center';
+  document.body.appendChild(div);
+
+  setTimeout(() => {
+    div.style.opacity = '0';
+    div.style.transition = 'opacity 0.5s';
+    setTimeout(() => div.remove(), 500);
+  }, 3000);
+}
+
 class PlayerSetup {
   constructor() {
     this.nameInputs = document.getElementById('nameInputs');
@@ -49,7 +79,7 @@ class PlayerSetup {
     if (this.playerCount < 2 || inputs.length !== this.playerCount) return;
     const names = inputs.map((input) => input.value.trim());
     if (names.some((name) => !name)) {
-      alert('Please enter a name for every player.');
+      showNotification('Please enter a name for every player.');
       return;
     }
     sessionStorage.setItem('unoPlayerNames', JSON.stringify(names));
