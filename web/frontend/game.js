@@ -370,6 +370,7 @@ class UNOGame {
       if (!canPlay) {
         cardDiv.classList.add('inactive-card');
       } else {
+        cardDiv.classList.add('can-play');
         cardDiv.addEventListener('click', (e) => {
           const el = e.currentTarget;
           el.classList.add('play-pop');
@@ -432,10 +433,6 @@ class UNOGame {
     let label = '';
     if (state.status === 'ROUND_OVER') {
       label = state.winner ? `${state.winner.name} wins!` : 'Game over';
-    } else if (state.currentPlayerIndex === yourIndex) {
-      label = 'Your turn';
-    } else if (current) {
-      label = `Turn: ${current.name}`;
     }
     if (state.status === 'AWAITING_COLOUR' && current) {
       label += state.currentPlayerIndex === yourIndex ? ' - choose a colour' : ` - ${current.name} is choosing a colour`;
@@ -447,6 +444,7 @@ class UNOGame {
         : ` - ${p.name} must say UNO`;
     }
     this.turnLabel.textContent = label;
+    this.turnLabel.style.display = label ? '' : 'none';
     this.activeColorLabel.textContent = state.activeColor ? `Active: ${state.activeColor}` : '';
   }
 

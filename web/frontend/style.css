@@ -464,6 +464,20 @@
 .player.offline { opacity: 0.45; }
 .hand-panel .card.inactive-card { opacity: 0.6; cursor: not-allowed; }
 .hand-panel .card.inactive-card:hover { transform: none; box-shadow: none; }
+.hand-panel .card.can-play { position: relative; border-color: var(--gold); }
+.hand-panel .card.can-play::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border-radius: 12px;
+  pointer-events: none;
+  box-shadow: 0 0 10px 2px var(--gold);
+  animation: handGlow 1.4s ease-in-out infinite;
+}
+@keyframes handGlow {
+  0%, 100% { opacity: 0.3; }
+  50% { opacity: 1; }
+}
 .draw-pile-panel.inactive { opacity: 0.45; cursor: not-allowed; animation: none; }
 .draw-pile-panel.inactive:hover { border-color: var(--border); background: var(--bg-panel); color: var(--text-light); transform: none; }
 

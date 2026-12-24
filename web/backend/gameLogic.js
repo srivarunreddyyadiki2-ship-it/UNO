@@ -103,10 +103,10 @@ class Game {
   init() {
     const deck = shuffle(createDeck());
     this.drawPile = deck;
-    // Deal 5 cards each
+    // Deal 7 cards each
     for (const p of this.players) {
       p.hand = [];
-      for (let i = 0; i < 5; i++) {
+      for (let i = 0; i < 7; i++) {
         p.hand.push(this.drawPile.pop());
       }
     }
