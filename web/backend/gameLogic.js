@@ -24,20 +24,27 @@ function symbolFor(type, value, color) {
 
 function createDeck() {
   const cards = [];
-  // Numbers 0-9: 1 copy per colour (40 cards)
+  // Standard UNO deck: 108 cards
   for (const color of COLORS) {
-    for (let v = 0; v <= 9; v++) {
+    // One 0 per colour
+    cards.push(createCard(color, 'NUMBER', 0));
+    // Two of each number 1-9 per colour (18 cards)
+    for (let v = 1; v <= 9; v++) {
+      cards.push(createCard(color, 'NUMBER', v));
       cards.push(createCard(color, 'NUMBER', v));
     }
-    // Action cards: 1 copy each per colour (Skip, Reverse = 8 cards)
-    cards.push(createCard(color, 'SKIP', null));
-    cards.push(createCard(color, 'REVERSE', null));
+    // Two of each action card per colour: Skip, Reverse, Draw Two (6 cards)
+    for (const type of ['SKIP', 'REVERSE', 'DRAW_TWO']) {
+      cards.push(createCard(color, type, null));
+      cards.push(createCard(color, type, null));
+    }
   }
-  // Wilds: 4
+  // 4 Wild cards and 4 Wild Draw Four cards
   for (let i = 0; i < 4; i++) {
     cards.push(createCard(null, 'WILD', null));
+    cards.push(createCard(null, 'WILD_DRAW_FOUR', null));
   }
-  return cards; // 52 total
+  return cards; // 108 total: 4 * 25 + 8
 }
 
 function shuffle(arr) {
