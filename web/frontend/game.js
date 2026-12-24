@@ -338,7 +338,20 @@ class UNOGame {
       if (i === state.yourIndex) classes.push('you');
       if (p.connected === false) classes.push('offline');
       playerDiv.className = classes.join(' ');
-      playerDiv.textContent = `${p.name} (${p.cardCount})${i === state.yourIndex ? ' (you)' : ''}${p.connected === false ? ' - left' : ''}`;
+      const nameEl = document.createElement('div');
+      nameEl.className = 'player-name';
+      nameEl.textContent = `${p.name} (${p.cardCount})${i === state.yourIndex ? ' (you)' : ''}${p.connected === false ? ' - left' : ''}`;
+      playerDiv.appendChild(nameEl);
+      if (i !== state.yourIndex && p.cardCount > 0) {
+        const cardsEl = document.createElement('div');
+        cardsEl.className = 'opponent-hand';
+        for (let c = 0; c < p.cardCount; c++) {
+          const back = document.createElement('div');
+          back.className = 'card-back';
+          cardsEl.appendChild(back);
+        }
+        playerDiv.appendChild(cardsEl);
+      }
       this.playerArea.appendChild(playerDiv);
     }
   }
