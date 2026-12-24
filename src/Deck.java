@@ -12,8 +12,8 @@ import java.util.Random;
  */
 public final class Deck {
 
-    public static final int DECK_SIZE = 108;
-    public static final int CARDS_PER_PLAYER = 7;
+    public static final int DECK_SIZE = 52;
+    public static final int CARDS_PER_PLAYER = 5;
 
     private final List<Card> drawPile = new ArrayList<>();
     private final List<Card> discardPile = new ArrayList<>(); // last element is the top
@@ -23,30 +23,24 @@ public final class Deck {
     }
 
     /**
-     * Builds the exact 108-card deck defined in PRD 6.1 / TRD 4.1:
-     * per colour: one 0, two each of 1-9, two Skip, two Reverse, two Draw Two
-     * (25 cards); plus 4 Wild and 4 Wild Draw Four.
+     * Builds a 52-card deck: per colour numbers 0-9 (1 copy each = 40 cards),
+     * plus 1 Skip, 1 Reverse per colour (8 cards), plus 4 Wild cards.
+     * Total: 40 + 8 + 4 = 52.
      */
     public static List<Card> createStandardDeck() {
         List<Card> deck = new ArrayList<>(DECK_SIZE);
+        // Numbers 0-9: 1 copy per colour (40 cards)
         for (CardColor color : CardColor.values()) {
-            // Number 0: 1 copy
-            deck.add(new Card(color, CardType.NUMBER, 0));
-            // Numbers 1-9: 2 copies each (18 cards)
-            for (int i = 1; i <= 9; i++) {
-                deck.add(new Card(color, CardType.NUMBER, i));
+            for (int i = 0; i <= 9; i++) {
                 deck.add(new Card(color, CardType.NUMBER, i));
             }
-            // Action cards: 2 copies each (6 cards)
-            for (CardType action : new CardType[]{CardType.SKIP, CardType.REVERSE, CardType.DRAW_TWO}) {
-                deck.add(new Card(color, action, 0));
-                deck.add(new Card(color, action, 0));
-            }
+            // Action cards: 1 copy each per colour (Skip, Reverse = 8 cards)
+            deck.add(new Card(color, CardType.SKIP, 0));
+            deck.add(new Card(color, CardType.REVERSE, 0));
         }
-        // Wilds: 4 + 4
+        // Wilds: 4
         for (int i = 0; i < 4; i++) {
             deck.add(new Card(null, CardType.WILD, 0));
-            deck.add(new Card(null, CardType.WILD_DRAW_FOUR, 0));
         }
         return deck;
     }

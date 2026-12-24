@@ -63,15 +63,21 @@ public final class Card {
         }
         switch (type) {
             case SKIP:
-                return "SKIP";
+                return "⊘";  // circled division slash - skip symbol
             case REVERSE:
-                return "REVERSE";
+                return "↻";  // anticlockwise circle arrow - reverse symbol
             case DRAW_TWO:
                 return "DRAW 2";
             case WILD:
-                return "WILD";
+                if (color == null) {
+                    return "Wild";  // wild card - choose colour
+                }
+                return color.getDisplayName().substring(0, 1);  // show colour initial
             case WILD_DRAW_FOUR:
-                return "WILD +4";
+                if (color == null) {
+                    return "W+4";  // wild draw four
+                }
+                return color.getDisplayName().substring(0, 1);  // show colour initial
             default:
                 return type.name();
         }

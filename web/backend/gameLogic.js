@@ -1,8 +1,6 @@
 // UNO Card Definitions
 const COLORS = ['RED', 'YELLOW', 'GREEN', 'BLUE'];
 const NUMBERS = [0,1,2,3,4,5,6,7,8,9];
-const ACTIONS = ['SKIP', 'REVERSE', 'DRAW_TWO'];
-const WILDS = ['WILD', 'WILD_DRAW_FOUR'];
 
 function createCard(color, type, value) {
   return { color, type, value, symbol: symbolFor(type, value, color) };
@@ -10,37 +8,36 @@ function createCard(color, type, value) {
 
 function symbolFor(type, value, color) {
   if (type === 'NUMBER') return String(value);
-  if (type === 'SKIP') return 'Skip';
-  if (type === 'REVERSE') return 'Reverse';
+  if (type === 'SKIP') return '⊘';  // circled division slash - skip symbol
+  if (type === 'REVERSE') return '↻';  // anticlockwise circle arrow - reverse symbol
   if (type === 'DRAW_TWO') return '+2';
-  if (type === 'WILD') return 'Wild';
-  if (type === 'WILD_DRAW_FOUR') return '+4';
+  if (type === 'WILD') {
+    if (!color) return 'Wild';  // wild card - choose colour
+    return color[0];  // show colour initial
+  }
+  if (type === 'WILD_DRAW_FOUR') {
+    if (!color) return 'W+4';  // wild draw four
+    return color[0];  // show colour initial
+  }
   return '?';
 }
 
 function createDeck() {
   const cards = [];
-  // Number cards: 0 once per color, 1-9 twice per color
+  // Numbers 0-9: 1 copy per colour (40 cards)
   for (const color of COLORS) {
-    cards.push(createCard(color, 'NUMBER', 0));
-    for (let v = 1; v <= 9; v++) {
-      cards.push(createCard(color, 'NUMBER', v));
+    for (let v = 0; v <= 9; v++) {
       cards.push(createCard(color, 'NUMBER', v));
     }
+    // Action cards: 1 copy each per colour (Skip, Reverse = 8 cards)
+    cards.push(createCard(color, 'SKIP', null));
+    cards.push(createCard(color, 'REVERSE', null));
   }
-  // Action cards: Skip, Reverse, Draw Two - twice per color
-  for (const color of COLORS) {
-    for (const action of ACTIONS) {
-      cards.push(createCard(color, action, null));
-      cards.push(createCard(color, action, null));
-    }
-  }
-  // Wild cards: 4 Wild, 4 Wild Draw Four
+  // Wilds: 4
   for (let i = 0; i < 4; i++) {
     cards.push(createCard(null, 'WILD', null));
-    cards.push(createCard(null, 'WILD_DRAW_FOUR', null));
   }
-  return cards; // 108 total
+  return cards; // 52 total
 }
 
 function shuffle(arr) {
@@ -102,10 +99,10 @@ class Game {
   init() {
     const deck = shuffle(createDeck());
     this.drawPile = deck;
-    // Deal 7 cards each
+    // Deal 5 cards each
     for (const p of this.players) {
       p.hand = [];
-      for (let i = 0; i < 7; i++) {
+      for (let i = 0; i < 5; i++) {
         p.hand.push(this.drawPile.pop());
       }
     }
