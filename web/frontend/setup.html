@@ -3,20 +3,24 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>UNO - Select Players</title>
+  <title>UNO - Play Online</title>
   <link rel="stylesheet" href="/style.css">
 </head>
 <body>
   <div class="container setup-page">
-    <h2>Choose Number of Players</h2>
-    <div class="count-buttons">
-      <button class="count-btn" data-count="2">2 Players</button>
-      <button class="count-btn" data-count="3">3 Players</button>
-      <button class="count-btn" data-count="4">4 Players</button>
+    <h2>Play Online</h2>
+    <p class="setup-hint">Each player uses their own device on the same network.</p>
+    <div class="name-inputs">
+      <input id="playerNameInput" type="text" maxlength="20" placeholder="Your name" autocomplete="off">
     </div>
-    <div id="nameInputs" class="name-inputs"></div>
+    <div class="room-options">
+      <button id="btnCreateRoom" class="btn-primary" disabled>Create Room</button>
+      <div class="join-row">
+        <input id="roomCodeInput" type="text" maxlength="6" placeholder="Room code" autocomplete="off">
+        <button id="btnJoinRoom" class="btn-secondary" disabled>Join Room</button>
+      </div>
+    </div>
     <div class="buttons">
-      <button id="btnStartGame" class="btn-primary" disabled>Start Game</button>
       <button id="btnSetupBack" class="btn-secondary">Back</button>
     </div>
   </div>

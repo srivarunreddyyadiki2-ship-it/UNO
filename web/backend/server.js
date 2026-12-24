@@ -1,10 +1,10 @@
 const express = require('express');
 const http = require('http');
+const os = require('os');
 const WebSocket = require('ws');
 const cors = require('cors');
-const { v4: uuidv4 } = require('uuid');
 const db = require('./db');
-const { Game } = require('./gameLogic');
+const { Game, COLORS } = require('./gameLogic');
 
 const app = express();
 const server = http.createServer(app);
@@ -58,8 +58,75 @@ app.post('/api/games/:roomCode/join', (req, res) => {
   res.json({ gameId: game.id, playerIndex: playerCount });
 });
 
-// WebSocket connections
-const rooms = new Map(); // roomCode -> { game, clients: Map<ws, playerIndex> }
+// Online rooms.
+// room = { code, hostWs, players: [{ name, ws }], clients: Map<ws, playerIndex>, game }
+// Player index is the seat in room.players and is stable while a game runs.
+const rooms = new Map();
+
+function newRoomCode() {
+  let code;
+  do {
+    code = Math.random().toString(36).substring(2, 8).toUpperCase();
+  } while (rooms.has(code));
+  return code;
+}
+
+function cleanName(name, fallback) {
+  const s = (typeof name === 'string' ? name : '').trim().slice(0, 20);
+  return s || fallback;
+}
+
+function send(ws, msg) {
+  if (ws && ws.readyState === WebSocket.OPEN) {
+    ws.send(JSON.stringify(msg));
+  }
+}
+
+function sendError(ws, message) {
+  send(ws, { type: 'error', message });
+}
+
+function getRoom(roomCode) {
+  if (!roomCode) return null;
+  return rooms.get(String(roomCode).trim().toUpperCase()) || null;
+}
+
+// Find the room and seat of a socket for a game action.
+function getContext(ws, roomCode) {
+  const room = getRoom(roomCode);
+  if (!room || !room.clients.has(ws)) {
+    sendError(ws, 'You are not in this room.');
+    return null;
+  }
+  return { room, playerIndex: room.clients.get(ws) };
+}
+
+function broadcastLobby(room) {
+  const names = room.players.map((p) => p.name);
+  room.players.forEach((p, i) => {
+    if (!p.ws || p.ws.readyState !== WebSocket.OPEN) return;
+    p.ws.send(JSON.stringify({
+      type: 'lobby_update',
+      roomCode: room.code,
+      players: names,
+      yourIndex: i,
+      isHost: p.ws === room.hostWs
+    }));
+  });
+}
+
+// Send the game state to every device. Each device gets only its own hand.
+function broadcastState(room, extra = {}) {
+  if (!room.game) return;
+  for (const [ws, index] of room.clients) {
+    if (ws.readyState !== WebSocket.OPEN) continue;
+    ws.send(JSON.stringify({
+      ...extra,
+      isHost: ws === room.hostWs,
+      state: room.game.getGameStateFor(index)
+    }));
+  }
+}
 
 wss.on('connection', (ws) => {
   ws.on('message', (raw) => {
@@ -67,166 +134,272 @@ wss.on('connection', (ws) => {
       const msg = JSON.parse(raw);
       handleWsMessage(ws, msg);
     } catch (e) {
-      ws.send(JSON.stringify({ type: 'error', message: e.message }));
+      sendError(ws, e.message);
     }
   });
-  ws.on('close', () => {
-    // Remove from rooms
-    for (const [code, room] of rooms) {
-      if (room.clients.has(ws)) {
-        room.clients.delete(ws);
-        broadcastRoom(code, { type: 'player_left', playerIndex: room.clients.size });
-      }
-    }
-  });
+  ws.on('close', () => handleDisconnect(ws));
 });
+
+function handleDisconnect(ws) {
+  for (const [code, room] of rooms) {
+    if (!room.clients.has(ws)) continue;
+    const index = room.clients.get(ws);
+    room.clients.delete(ws);
+    if (room.players[index] && room.players[index].ws === ws) {
+      room.players[index].ws = null;
+    }
+    if (room.hostWs === ws) {
+      const next = room.players.find((p) => p.ws);
+      room.hostWs = next ? next.ws : null;
+    }
+
+    if (room.game) {
+      const player = room.game.players[index];
+      room.game.handleDisconnect(index);
+      broadcastState(room, {
+        type: 'player_left',
+        playerIndex: index,
+        playerName: player ? player.name : ''
+      });
+      if (room.clients.size === 0) rooms.delete(code);
+    } else {
+      // In the lobby: remove the player and fix seat indexes.
+      room.players = room.players.filter((p) => p.ws);
+      if (room.players.length === 0) {
+        rooms.delete(code);
+        continue;
+      }
+      if (!room.hostWs) room.hostWs = room.players[0].ws;
+      room.clients = new Map(room.players.map((p, i) => [p.ws, i]));
+      broadcastLobby(room);
+    }
+  }
+}
 
 function handleWsMessage(ws, msg) {
   switch (msg.type) {
     case 'create_room': {
-      const roomCode = msg.roomCode || Math.random().toString(36).substring(2, 8).toUpperCase();
-      const playerNames = (msg.playerNames && Array.isArray(msg.playerNames)) ? msg.playerNames : [];
-      rooms.set(roomCode, { game: null, clients: new Map(), playerNames });
-      ws.send(JSON.stringify({ type: 'room_created', roomCode }));
+      const roomCode = msg.roomCode ? String(msg.roomCode).trim().toUpperCase() : newRoomCode();
+      if (rooms.has(roomCode)) {
+        sendError(ws, 'That room code is already in use.');
+        return;
+      }
+      const name = cleanName(msg.playerName, 'Player 1');
+      const room = {
+        code: roomCode,
+        hostWs: ws,
+        players: [{ name, ws }],
+        clients: new Map([[ws, 0]]),
+        game: null
+      };
+      rooms.set(roomCode, room);
+      send(ws, { type: 'room_created', roomCode });
+      broadcastLobby(room);
       break;
     }
     case 'join_room': {
-      const room = rooms.get(msg.roomCode);
+      const room = getRoom(msg.roomCode);
       if (!room) {
-        ws.send(JSON.stringify({ type: 'error', message: 'Room not found' }));
+        sendError(ws, 'Room not found. Check the code.');
         return;
       }
-      if (room.clients.size >= 4) {
-        ws.send(JSON.stringify({ type: 'error', message: 'Room full' }));
+      if (room.game) {
+        sendError(ws, 'This game has already started.');
         return;
       }
-      const playerIndex = room.clients.size;
+      if (room.players.length >= 4) {
+        sendError(ws, 'This room is full.');
+        return;
+      }
+      if (room.clients.has(ws)) {
+        sendError(ws, 'You are already in this room.');
+        return;
+      }
+      const name = cleanName(msg.playerName, `Player ${room.players.length + 1}`);
+      room.players.push({ name, ws });
+      const playerIndex = room.players.length - 1;
       room.clients.set(ws, playerIndex);
-      if (room.playerNames.length <= playerIndex) {
-        room.playerNames.push(msg.playerName || `Player ${playerIndex + 1}`);
-      }
-      ws.send(JSON.stringify({ type: 'joined', roomCode: msg.roomCode, playerIndex, playerCount: room.clients.size }));
-      broadcastRoom(msg.roomCode, { type: 'player_joined', playerIndex, playerName: msg.playerName, playerCount: room.clients.size }, ws);
+      send(ws, { type: 'joined', roomCode: room.code, playerIndex });
+      broadcastLobby(room);
       break;
     }
     case 'start_game': {
-      const room = rooms.get(msg.roomCode);
-      if (!room) {
-        ws.send(JSON.stringify({ type: 'error', message: 'Room not found' }));
+      const room = getRoom(msg.roomCode);
+      if (!room || !room.clients.has(ws)) {
+        sendError(ws, 'You are not in this room.');
         return;
       }
-      let players;
-      if (msg.playerNames && Array.isArray(msg.playerNames) && msg.playerNames.length >= 2) {
-        players = msg.playerNames.map((name, i) => ({ id: i, name, hand: [] }));
-        room.playerNames = msg.playerNames;
-      } else if (room.playerNames && room.playerNames.length >= 2) {
-        players = room.playerNames.map((name, i) => ({ id: i, name, hand: [] }));
-      } else {
-        const playerCount = room.clients.size;
-        if (playerCount < 2) {
-          ws.send(JSON.stringify({ type: 'error', message: 'Need at least 2 players' }));
-          return;
-        }
-        players = [];
-        for (let i = 0; i < playerCount; i++) {
-          players.push({ id: i, name: (room.playerNames && room.playerNames[i]) ? room.playerNames[i] : `Player ${i + 1}`, hand: [] });
-        }
+      if (room.hostWs !== ws) {
+        sendError(ws, 'Only the room host can start the game.');
+        return;
       }
-      const game = new Game(players, (update) => broadcastRoom(msg.roomCode, update));
+      if (room.game && room.game.status !== 'ROUND_OVER') {
+        sendError(ws, 'The game is already running.');
+        return;
+      }
+      const active = room.players.filter((p) => p.ws);
+      if (active.length < 2) {
+        sendError(ws, 'Need at least 2 players.');
+        return;
+      }
+      room.players = active;
+      room.clients = new Map(active.map((p, i) => [p.ws, i]));
+      const players = active.map((p, i) => ({ id: i, name: p.name, hand: [], connected: true }));
+      const game = new Game(players, (update) => broadcastState(room, update));
       room.game = game;
-      broadcastRoom(msg.roomCode, { type: 'game_started', state: game.getGameState() });
+      broadcastState(room, { type: 'game_started' });
       break;
     }
     case 'play_card': {
-      const room = rooms.get(msg.roomCode);
-      if (!room || !room.game) return;
-      const result = room.game.playCard(msg.handIndex);
-      if (result.error) {
-        ws.send(JSON.stringify({ type: 'error', message: result.error }));
+      const ctx = getContext(ws, msg.roomCode);
+      if (!ctx) return;
+      const { room, playerIndex } = ctx;
+      if (!room.game) return;
+      if (room.game.status !== 'IN_PROGRESS') {
+        sendError(ws, 'Wait for the current action to finish.');
         return;
       }
-      broadcastRoom(msg.roomCode, { type: 'card_played', result, state: room.game.getGameState() });
+      if (room.game.currentPlayerIndex !== playerIndex) {
+        sendError(ws, 'It is not your turn.');
+        return;
+      }
+      const result = room.game.playCard(msg.handIndex);
+      if (result.error) {
+        sendError(ws, result.error);
+        return;
+      }
+      broadcastState(room, { type: 'card_played' });
       break;
     }
     case 'choose_colour': {
-      const room = rooms.get(msg.roomCode);
-      if (!room || !room.game) return;
-      const result = room.game.chooseColour(msg.colour);
-      if (result.error) {
-        ws.send(JSON.stringify({ type: 'error', message: result.error }));
+      const ctx = getContext(ws, msg.roomCode);
+      if (!ctx) return;
+      const { room, playerIndex } = ctx;
+      if (!room.game) return;
+      if (room.game.status !== 'AWAITING_COLOUR' || room.game.currentPlayerIndex !== playerIndex) {
+        sendError(ws, 'You cannot choose a colour now.');
         return;
       }
-      broadcastRoom(msg.roomCode, { type: 'colour_chosen', result, state: room.game.getGameState() });
+      if (!COLORS.includes(msg.colour)) {
+        sendError(ws, 'Invalid colour.');
+        return;
+      }
+      const result = room.game.chooseColour(msg.colour);
+      if (result.error) {
+        sendError(ws, result.error);
+        return;
+      }
+      broadcastState(room, { type: 'colour_chosen' });
       break;
     }
     case 'draw_card': {
-      const room = rooms.get(msg.roomCode);
-      if (!room || !room.game) return;
-      const result = room.game.drawCardForCurrent();
-      if (result.error) {
-        ws.send(JSON.stringify({ type: 'error', message: result.error }));
+      const ctx = getContext(ws, msg.roomCode);
+      if (!ctx) return;
+      const { room, playerIndex } = ctx;
+      if (!room.game) return;
+      if (room.game.currentPlayerIndex !== playerIndex) {
+        sendError(ws, 'It is not your turn.');
         return;
       }
-      broadcastRoom(msg.roomCode, { type: 'card_drawn', result, state: room.game.getGameState() });
+      const result = room.game.drawCardForCurrent();
+      if (result.error) {
+        sendError(ws, result.error);
+        return;
+      }
+      // Do not send the drawn card to other devices.
+      broadcastState(room, { type: 'card_drawn' });
       break;
     }
     case 'play_drawn': {
-      const room = rooms.get(msg.roomCode);
-      if (!room || !room.game) return;
+      const ctx = getContext(ws, msg.roomCode);
+      if (!ctx) return;
+      const { room, playerIndex } = ctx;
+      if (!room.game) return;
+      if (room.game.currentPlayerIndex !== playerIndex) {
+        sendError(ws, 'It is not your turn.');
+        return;
+      }
       const result = room.game.playDrawnCard();
-      broadcastRoom(msg.roomCode, { type: 'drawn_played', result, state: room.game.getGameState() });
+      if (result.error) {
+        sendError(ws, result.error);
+        return;
+      }
+      broadcastState(room, { type: 'drawn_played' });
       break;
     }
     case 'keep_drawn': {
-      const room = rooms.get(msg.roomCode);
-      if (!room || !room.game) return;
-      const result = room.game.keepDrawnCard();
-      if (result.error) {
-        ws.send(JSON.stringify({ type: 'error', message: result.error }));
+      const ctx = getContext(ws, msg.roomCode);
+      if (!ctx) return;
+      const { room, playerIndex } = ctx;
+      if (!room.game) return;
+      if (room.game.currentPlayerIndex !== playerIndex) {
+        sendError(ws, 'It is not your turn.');
         return;
       }
-      broadcastRoom(msg.roomCode, { type: 'drawn_kept', result, state: room.game.getGameState() });
+      const result = room.game.keepDrawnCard();
+      if (result.error) {
+        sendError(ws, result.error);
+        return;
+      }
+      broadcastState(room, { type: 'drawn_kept' });
       break;
     }
     case 'declare_uno': {
-      const room = rooms.get(msg.roomCode);
-      if (!room || !room.game) return;
-      const playerIndex = room.game.unoPendingIndex >= 0 ? room.game.unoPendingIndex : room.game.currentPlayerIndex;
-      const result = room.game.declareUno(playerIndex);
-      if (result.error) {
-        ws.send(JSON.stringify({ type: 'uno_declared', playerIndex, result }));
+      const ctx = getContext(ws, msg.roomCode);
+      if (!ctx) return;
+      const { room, playerIndex } = ctx;
+      if (!room.game) return;
+      if (room.game.unoPendingIndex !== playerIndex) {
+        sendError(ws, 'There is no UNO declaration pending for you.');
         return;
       }
-      broadcastRoom(msg.roomCode, { type: 'uno_declared', playerIndex, result, state: room.game.getGameState() });
+      const result = room.game.declareUno(playerIndex);
+      if (result.error) {
+        send(ws, { type: 'uno_declared', result });
+        return;
+      }
+      broadcastState(room, { type: 'uno_declared', playerIndex });
       break;
     }
     case 'catch_uno': {
-      const room = rooms.get(msg.roomCode);
-      if (!room || !room.game) return;
+      const ctx = getContext(ws, msg.roomCode);
+      if (!ctx) return;
+      const { room, playerIndex } = ctx;
+      if (!room.game) return;
       const game = room.game;
       const count = game.players.length;
       const step = game.direction === 'CW' ? 1 : -1;
       let targetIndex = (game.currentPlayerIndex - step + count) % count;
       if (typeof msg.targetIndex === 'number') targetIndex = msg.targetIndex;
+      if (targetIndex === playerIndex) {
+        sendError(ws, 'You cannot catch yourself.');
+        return;
+      }
+      if (!game.players[targetIndex]) {
+        sendError(ws, 'Invalid player.');
+        return;
+      }
       const result = game.catchUno(targetIndex);
-      broadcastRoom(msg.roomCode, { type: 'uno_caught', result, state: game.getGameState() });
+      if (result.error) {
+        sendError(ws, result.error);
+        return;
+      }
+      broadcastState(room, { type: 'uno_caught' });
       break;
     }
   }
 }
 
-function broadcastRoom(roomCode, msg, excludeWs = null) {
-  const room = rooms.get(roomCode);
-  if (!room) return;
-  const data = JSON.stringify(msg);
-  for (const [client] of room.clients) {
-    if (client !== excludeWs && client.readyState === WebSocket.OPEN) {
-      client.send(data);
+const PORT = process.env.PORT || 3000;
+server.listen(PORT, '0.0.0.0', () => {
+  console.log(`UNO server running on:`);
+  console.log(`  http://localhost:${PORT}`);
+  const nets = os.networkInterfaces();
+  for (const list of Object.values(nets)) {
+    for (const net of list || []) {
+      if (net.family === 'IPv4' && !net.internal) {
+        console.log(`  http://${net.address}:${PORT}  (same Wi-Fi / network)`);
+      }
     }
   }
-}
-
-const PORT = process.env.PORT || 3000;
-server.listen(PORT, () => {
-  console.log(`UNO server running on http://localhost:${PORT}`);
 });

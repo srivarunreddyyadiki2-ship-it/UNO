@@ -11,11 +11,25 @@
     <!-- Welcome Screen -->
     <div id="welcomeScreen" class="screen active">
       <h1>UNO</h1>
-      <p>A local 2-4 player card game</p>
+      <p>A 2-4 player card game. Play together from different devices.</p>
       <div class="buttons">
         <button id="btnNewGame" class="btn-primary">New Game</button>
         <button id="btnHowTo" class="btn-secondary">How to Play</button>
         <button id="btnExit" class="btn-secondary">Exit</button>
+      </div>
+    </div>
+
+    <!-- Lobby Screen -->
+    <div id="lobbyScreen" class="screen lobby-screen">
+      <h2 class="lobby-title">Game Lobby</h2>
+      <p class="lobby-code-label">Room code</p>
+      <div id="roomCodeDisplay" class="room-code"></div>
+      <p class="lobby-hint">Other players open this address on their device, choose Join Room, and type this code.</p>
+      <ul id="lobbyPlayers" class="lobby-players"></ul>
+      <p id="lobbyStatus" class="lobby-status"></p>
+      <div class="buttons">
+        <button id="btnStartOnline" class="btn-primary" disabled>Start Game</button>
+        <button id="btnLeaveLobby" class="btn-secondary">Leave</button>
       </div>
     </div>
 
@@ -56,6 +70,7 @@
       <span class="trophy">🏆</span>
       <h2>Game Over</h2>
       <p id="gameOverWinner"></p>
+      <p id="rematchHint" class="lobby-status"></p>
       <div class="buttons">
         <button id="btnPlayAgain" class="btn-primary">Play Again</button>
         <button id="btnChangePlayers" class="btn-secondary">Change Players</button>

@@ -30,60 +30,60 @@ function showNotification(message) {
 
 class PlayerSetup {
   constructor() {
-    this.nameInputs = document.getElementById('nameInputs');
-    this.countButtons = document.querySelectorAll('.count-btn');
-    this.btnStartGame = document.getElementById('btnStartGame');
+    this.nameInput = document.getElementById('playerNameInput');
+    this.roomCodeInput = document.getElementById('roomCodeInput');
+    this.btnCreateRoom = document.getElementById('btnCreateRoom');
+    this.btnJoinRoom = document.getElementById('btnJoinRoom');
     this.btnSetupBack = document.getElementById('btnSetupBack');
-    this.playerCount = 0;
     this.init();
   }
 
   init() {
-    this.countButtons.forEach((btn) => {
-      btn.addEventListener('click', () => this.selectPlayerCount(Number(btn.dataset.count)));
+    this.nameInput.addEventListener('input', () => this.updateButtons());
+    this.roomCodeInput.addEventListener('input', () => {
+      this.roomCodeInput.value = this.roomCodeInput.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+      this.updateButtons();
     });
-    this.btnStartGame.addEventListener('click', () => this.start());
+    this.btnCreateRoom.addEventListener('click', () => this.createRoom());
+    this.btnJoinRoom.addEventListener('click', () => this.joinRoom());
     this.btnSetupBack.addEventListener('click', () => {
       window.location.href = '/index.html';
     });
+    this.nameInput.focus();
   }
 
-  selectPlayerCount(count) {
-    // Keep names that were already typed.
-    const oldNames = Array.from(this.nameInputs.querySelectorAll('input')).map((input) => input.value);
-    this.playerCount = count;
-    this.countButtons.forEach((btn) => {
-      btn.classList.toggle('selected', Number(btn.dataset.count) === count);
-    });
-    this.nameInputs.innerHTML = '';
-    for (let i = 0; i < count; i++) {
-      const input = document.createElement('input');
-      input.type = 'text';
-      input.placeholder = `Player ${i + 1} name`;
-      input.value = oldNames[i] || '';
-      input.addEventListener('input', () => this.updateStartButton());
-      this.nameInputs.appendChild(input);
-    }
-    this.updateStartButton();
+  getName() {
+    return this.nameInput.value.trim().slice(0, 20);
   }
 
-  updateStartButton() {
-    const inputs = Array.from(this.nameInputs.querySelectorAll('input'));
-    const allFilled = this.playerCount >= 2 && inputs.length === this.playerCount &&
-      inputs.every((input) => input.value.trim().length > 0);
-    this.btnStartGame.disabled = !allFilled;
+  updateButtons() {
+    const hasName = this.getName().length > 0;
+    const hasCode = this.roomCodeInput.value.trim().length >= 4;
+    this.btnCreateRoom.disabled = !hasName;
+    this.btnJoinRoom.disabled = !(hasName && hasCode);
   }
 
-  start() {
-    const inputs = Array.from(this.nameInputs.querySelectorAll('input'));
-    if (this.playerCount < 2 || inputs.length !== this.playerCount) return;
-    const names = inputs.map((input) => input.value.trim());
-    if (names.some((name) => !name)) {
-      showNotification('Please enter a name for every player.');
+  createRoom() {
+    const name = this.getName();
+    if (!name) {
+      showNotification('Enter your name first.');
       return;
     }
-    sessionStorage.setItem('unoPlayerNames', JSON.stringify(names));
-    window.location.href = '/index.html?start=1';
+    window.location.href = `/index.html?mode=create&name=${encodeURIComponent(name)}`;
+  }
+
+  joinRoom() {
+    const name = this.getName();
+    const code = this.roomCodeInput.value.trim().toUpperCase();
+    if (!name) {
+      showNotification('Enter your name first.');
+      return;
+    }
+    if (code.length < 4) {
+      showNotification('Enter the room code.');
+      return;
+    }
+    window.location.href = `/index.html?mode=join&name=${encodeURIComponent(name)}&room=${encodeURIComponent(code)}`;
   }
 }
 

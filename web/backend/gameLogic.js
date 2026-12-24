@@ -94,6 +94,9 @@ class Game {
     this.winner = null;
     this.moveCount = 0;
     this.startTime = Date.now();
+    for (const p of this.players) {
+      if (typeof p.connected !== 'boolean') p.connected = true;
+    }
     this.init();
   }
 
@@ -226,6 +229,40 @@ class Game {
       this.currentPlayerIndex = this.pendingNextIndex;
     }
     this.pendingNextIndex = -1;
+    if (this.players[this.currentPlayerIndex] && !this.players[this.currentPlayerIndex].connected) {
+      this.advanceToConnected(this.currentPlayerIndex);
+    }
+  }
+
+  advanceToConnected(fromIdx) {
+    const count = this.players.length;
+    let idx = fromIdx;
+    for (let i = 0; i < count; i++) {
+      idx = nextPlayerIndex(idx, this.direction, count);
+      if (this.players[idx].connected) {
+        this.currentPlayerIndex = idx;
+        return true;
+      }
+    }
+    return false;
+  }
+
+  // A player left the game. Keep their seat so indexes stay stable,
+  // and pass the turn if the game is waiting for them.
+  handleDisconnect(playerIdx) {
+    const player = this.players[playerIdx];
+    if (!player) return;
+    player.connected = false;
+    if (this.status === 'AWAITING_COLOUR' && this.currentPlayerIndex === playerIdx) {
+      this.chooseColour('RED');
+      return;
+    }
+    if (this.status === 'IN_PROGRESS' && this.currentPlayerIndex === playerIdx) {
+      this.hasDrawn = false;
+      this.pendingNextIndex = -1;
+      this.advanceToConnected(playerIdx);
+    }
+    // During AWAITING_UNO the existing timer resolves the turn.
   }
 
   chooseColour(colour) {
@@ -306,7 +343,7 @@ class Game {
       this.applyPendingAdvance();
       this.status = 'IN_PROGRESS';
       if (this.onUpdate) {
-        this.onUpdate({ type: 'uno_penalty', playerIndex: playerIdx, playerName: p.name, state: this.getGameState() });
+        this.onUpdate({ type: 'uno_penalty', playerIndex: playerIdx, playerName: p.name });
       }
     }, 5000);
   }
@@ -347,13 +384,13 @@ class Game {
     return { success: true, penalty: 2 };
   }
 
-  getGameState() {
+  getPublicState() {
     return {
       players: this.players.map((p, i) => ({
         id: p.id, name: p.name, cardCount: p.hand.length,
-        isCurrent: i === this.currentPlayerIndex
+        isCurrent: i === this.currentPlayerIndex,
+        connected: p.connected !== false
       })),
-      hand: this.players[this.currentPlayerIndex].hand,
       currentPlayerIndex: this.currentPlayerIndex,
       activeColor: this.activeColor,
       topDiscard: this.getTopDiscard(),
@@ -363,6 +400,19 @@ class Game {
       unoPendingIndex: (this.unoPendingIndex >= 0 && !this.unoDeclared.has(this.unoPendingIndex)) ? this.unoPendingIndex : -1,
       winner: this.winner
     };
+  }
+
+  // Each device gets the public state plus only its own hand.
+  getGameStateFor(playerIndex) {
+    const state = this.getPublicState();
+    state.yourIndex = playerIndex;
+    const player = this.players[playerIndex];
+    state.hand = player ? player.hand : [];
+    return state;
+  }
+
+  getGameState() {
+    return this.getGameStateFor(this.currentPlayerIndex);
   }
 }
 
