@@ -420,6 +420,32 @@ public final class Game {
         return PlayResult.fromStatus(status, state.getCurrentPlayer());
     }
 
+    /**
+     * Called when the UNO time window expires without a declaration.
+     * The one-card player draws 2 cards as a penalty, then the turn passes
+     * to the next player.
+     */
+    public PlayResult unoTimeout() {
+        if (state.isRoundOver()) {
+            return PlayResult.error("The round is already over.");
+        }
+        if (status != Status.AWAITING_UNO) {
+            return PlayResult.error("There is no UNO declaration pending.");
+        }
+        Player current = state.getCurrentPlayer();
+        if (players.indexOf(current) != state.getUnoPendingIndex()) {
+            return PlayResult.error("UNO is not applicable right now.");
+        }
+        current.addCards(deck.drawNCards(2));
+        state.setUnoPendingIndex(-1);
+        state.setUnoDeclared(false);
+        state.setCatchOpen(false);
+        applyPendingAdvance();
+        status = Status.IN_PROGRESS;
+        return new PlayResult(current.getName() + " did not declare UNO and draws 2 cards. "
+                + state.getCurrentPlayer().getName() + "'s turn.", Status.IN_PROGRESS, false);
+    }
+
     /** The current player continues without declaring, opening the Catch window. */
     public PlayResult continueWithoutUno() {
         if (state.isRoundOver()) {

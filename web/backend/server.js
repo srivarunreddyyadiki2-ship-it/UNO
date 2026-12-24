@@ -193,7 +193,11 @@ function handleWsMessage(ws, msg) {
       if (!room || !room.game) return;
       const playerIndex = room.game.unoPendingIndex >= 0 ? room.game.unoPendingIndex : room.game.currentPlayerIndex;
       const result = room.game.declareUno(playerIndex);
-      broadcastRoom(msg.roomCode, { type: 'uno_declared', playerIndex, result });
+      if (result.error) {
+        ws.send(JSON.stringify({ type: 'uno_declared', playerIndex, result }));
+        return;
+      }
+      broadcastRoom(msg.roomCode, { type: 'uno_declared', playerIndex, result, state: room.game.getGameState() });
       break;
     }
     case 'catch_uno': {

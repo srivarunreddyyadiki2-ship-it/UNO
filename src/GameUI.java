@@ -31,8 +31,10 @@ public final class GameUI {
     private final JLabel messageLabel = new JLabel(" ", SwingConstants.CENTER);
     private final JLabel centeredMessageLabel = new JLabel(" ", SwingConstants.CENTER);
     private transient Timer messageTimer;
+    private transient Timer unoTimer;
     private transient JLabel flashingLabel = null;
     private static final long MESSAGE_DISPLAY_TIME = 3000;
+    private static final int UNO_TIME_LIMIT = 5000;
     private JLabel activeMessageLabel = null;
 
     private final JButton playButton = UIStyle.createButton("Play", UIStyle.BUTTON_FONT);
@@ -249,10 +251,28 @@ public final class GameUI {
         unoButton.setEnabled(game.canDeclareUno());
         catchButton.setEnabled(game.canCatchUno());
 
+        // Wait for the one-card player to declare UNO within 5 seconds.
+        if (game.getStatus() == Game.Status.AWAITING_UNO && !state.isRoundOver()) {
+            if (unoTimer == null || !unoTimer.isRunning()) {
+                unoTimer = new Timer(UNO_TIME_LIMIT, e -> {
+                    if (unoTimer != null) {
+                        unoTimer.stop();
+                        unoTimer = null;
+                    }
+                    handleResult(game.unoTimeout());
+                });
+                unoTimer.setRepeats(false);
+                unoTimer.start();
+            }
+        } else if (unoTimer != null) {
+            unoTimer.stop();
+            unoTimer = null;
+        }
+
         if (state.isRoundOver()) {
             messageLabel.setText("");
         } else if (game.getStatus() == Game.Status.AWAITING_UNO) {
-            messageLabel.setText("You have one card left. Declare UNO before the next player acts!");
+            messageLabel.setText("You have one card left. Press UNO within 5 seconds, or draw 2 cards!");
         } else if (game.getStatus() == Game.Status.AWAITING_COLOUR) {
             messageLabel.setText("Choose the active colour for your Wild card.");
         } else if (game.getStatus() == Game.Status.AWAITING_DRAW_DECISION) {
@@ -268,6 +288,10 @@ public final class GameUI {
     }
 
     public void dispose() {
+        if (unoTimer != null) {
+            unoTimer.stop();
+            unoTimer = null;
+        }
         frame.dispose();
     }
 
@@ -330,17 +354,8 @@ public final class GameUI {
             return;
         }
         if (r.isAwaitingUno()) {
-            // Show dialog for UNO declaration choice
-            int choice = JOptionPane.showOptionDialog(frame,
-                    "You have one card. Declare UNO?",
-                    "UNO", JOptionPane.YES_NO_OPTION,
-                    JOptionPane.QUESTION_MESSAGE, null,
-                    new String[]{"Declare UNO", "Continue (may be caught)"}, "Declare UNO");
-            if (choice == JOptionPane.YES_OPTION) {
-                handleResult(game.declareUno());
-            } else {
-                handleResult(game.continueWithoutUno());
-            }
+            // Wait for the UNO button; the timer in refresh() passes the turn
+            // to the next player after 5 seconds if UNO is not declared.
             refresh();
             return;
         }

@@ -147,7 +147,11 @@ class UNOGame {
         this.renderState(msg.state);
         break;
       case 'uno_declared':
-        if (msg.result && msg.result.error) this.showNotification(msg.result.error);
+        if (msg.result && msg.result.error) {
+          this.showNotification(msg.result.error);
+        } else if (msg.state) {
+          this.renderState(msg.state);
+        }
         break;
       case 'uno_penalty':
         this.showNotification(`${msg.playerName} did not say UNO and draws 2 cards.`);
@@ -249,7 +253,7 @@ class UNOGame {
     if (state.status !== 'AWAITING_COLOUR') {
       this.colourPicker.classList.remove('active');
     }
-    const unoPending = state.status === 'IN_PROGRESS' && state.unoPendingIndex >= 0;
+    const unoPending = (state.status === 'AWAITING_UNO' || state.status === 'IN_PROGRESS') && state.unoPendingIndex >= 0;
     this.btnUno.disabled = !unoPending;
     this.btnNext.disabled = !(state.status === 'IN_PROGRESS' && state.hasDrawn);
     if (unoPending && state.players && state.players[state.unoPendingIndex]) {
@@ -284,6 +288,24 @@ class UNOGame {
     const color = colors[card.color] || 'gray';
     cardDiv.style.background = color;
     cardDiv.style.color = color === 'gray' ? 'white' : 'black';
+    if (card.type === 'WILD' || card.type === 'WILD_DRAW_FOUR') {
+      cardDiv.classList.add('wild-card');
+      const dots = document.createElement('div');
+      dots.className = 'wild-dots';
+      for (const c of ['red', 'yellow', 'green', 'blue']) {
+        const dot = document.createElement('span');
+        dot.className = `wild-dot ${c}`;
+        dots.appendChild(dot);
+      }
+      cardDiv.appendChild(dots);
+      if (card.type === 'WILD_DRAW_FOUR') {
+        const label = document.createElement('span');
+        label.className = 'wild-label';
+        label.textContent = '+4';
+        cardDiv.appendChild(label);
+      }
+      return cardDiv;
+    }
     cardDiv.textContent = card.symbol || card.type || '?';
     return cardDiv;
   }

@@ -134,6 +134,14 @@
   border: 2px solid var(--border); user-select: none;
 }
 .hand-panel .card:hover { border-color: var(--gold); transform: translateY(-4px); }
+.card.wild-card { flex-direction: column; gap: 6px; }
+.wild-dots { display: grid; grid-template-columns: repeat(2, 24px); grid-template-rows: repeat(2, 24px); gap: 4px; }
+.wild-dot { display: block; width: 24px; height:24px; border-radius: 50%; border: 2px solid rgba(0,0,0,0.4); }
+.wild-dot.red { background: var(--red); }
+.wild-dot.yellow { background: var(--yellow); }
+.wild-dot.green { background: var(--green); }
+.wild-dot.blue { background: var(--blue); }
+.wild-label { font-size: 14px; color: white; }
 .player.current { border: 2px solid var(--gold); }
 .action-buttons {
   display: flex; justify-content: center; gap: 15px; 

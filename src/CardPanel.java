@@ -122,11 +122,34 @@ public final class CardPanel extends JPanel {
             g2.setFont(face);
             g2.setColor(textColor);
 
-            String symbol = card.getSymbol();
-            FontMetrics fm = g2.getFontMetrics();
-            int sx = (getWidth() - fm.stringWidth(symbol)) / 2;
-            int sy = 46;
-            g2.drawString(symbol, sx, sy);
+            FontMetrics fm;
+            if (card.isWild()) {
+                // Wild cards show all four colours instead of a symbol.
+                int d = 14;
+                int gap = 4;
+                int startX = (getWidth() - (2 * d + gap)) / 2;
+                int startY = 22;
+                Color[] wildCols = { UIStyle.CARD_RED, UIStyle.CARD_YELLOW, UIStyle.CARD_GREEN, UIStyle.CARD_BLUE };
+                for (int i = 0; i < 4; i++) {
+                    int col = i % 2;
+                    int row = i / 2;
+                    g2.setColor(wildCols[i]);
+                    g2.fillOval(startX + col * (d + gap), startY + row * (d + gap), d, d);
+                }
+                if (card.getType() == CardType.WILD_DRAW_FOUR) {
+                    g2.setColor(textColor);
+                    g2.setFont(face);
+                    String plus = "+4";
+                    fm = g2.getFontMetrics();
+                    g2.drawString(plus, (getWidth() - fm.stringWidth(plus)) / 2, 82);
+                }
+            } else {
+                String symbol = card.getSymbol();
+                fm = g2.getFontMetrics();
+                int sx = (getWidth() - fm.stringWidth(symbol)) / 2;
+                int sy = 46;
+                g2.drawString(symbol, sx, sy);
+            }
 
             // Colour label (never colour alone).
             // If color is null (Wild), display "Wild"
