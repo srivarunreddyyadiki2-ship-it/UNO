@@ -64,6 +64,10 @@ class UNOGame {
     this.gameOverWinner = document.getElementById('gameOverWinner');
     this.colourPicker = document.getElementById('colourPicker');
     this.colourButtons = document.querySelectorAll('.colour-btn');
+    this.shuffleOverlay = document.getElementById('shuffleOverlay');
+    this.confettiLayer = document.getElementById('confettiLayer');
+    this.dealNextRender = false;
+    this.lastTopCardKey = '';
     
     this.init();
   }
@@ -126,7 +130,7 @@ class UNOGame {
         break;
       case 'game_started':
         this.showGameScreen();
-        this.setupGame(msg.state);
+        this.startShuffleThenGame(msg.state);
         break;
       case 'card_played':
         this.updateAfterCardPlay(msg.result, msg.state);
@@ -215,6 +219,7 @@ class UNOGame {
     this.playerName = '';
     this.roomCode = '';
     this.playerIndex = -1;
+    if (this.confettiLayer) this.confettiLayer.innerHTML = '';
     if (this.socket) this.socket.close();
     if (window.location.search) window.history.replaceState(null, '', '/index.html');
   }
@@ -230,6 +235,23 @@ class UNOGame {
 
   changePlayers() {
     this.goToMainMenu();
+  }
+
+  startShuffleThenGame(state) {
+    if (!this.shuffleOverlay) {
+      this.setupGame(state);
+      return;
+    }
+    this.shuffleOverlay.classList.add('active');
+    this.handPanel.innerHTML = '';
+    this.playerArea.innerHTML = '';
+    this.topCardPanel.innerHTML = '';
+    this.lastTopCardKey = '';
+    setTimeout(() => {
+      this.shuffleOverlay.classList.remove('active');
+      this.dealNextRender = true;
+      this.setupGame(state);
+    }, 1500);
   }
 
   setupGame(state) {
@@ -276,9 +298,19 @@ class UNOGame {
     const hand = state.hand || [];
     hand.forEach((card, index) => {
       const cardDiv = this.createCardElement(card);
-      cardDiv.addEventListener('click', () => this.playCard(index));
+      if (this.dealNextRender) {
+        cardDiv.classList.add('dealing');
+        cardDiv.style.animationDelay = `${index * 90}ms`;
+      }
+      cardDiv.addEventListener('click', (e) => {
+        const el = e.currentTarget;
+        el.classList.add('play-pop');
+        setTimeout(() => el.classList.remove('play-pop'), 320);
+        this.playCard(index);
+      });
       this.handPanel.appendChild(cardDiv);
     });
+    this.dealNextRender = false;
   }
 
   createCardElement(card) {
@@ -346,8 +378,12 @@ class UNOGame {
 
   renderTopCard(card) {
     if (!card) return;
+    const key = `${card.color}-${card.type}-${card.value}-${card.symbol}`;
     this.topCardPanel.innerHTML = '';
-    this.topCardPanel.appendChild(this.createCardElement(card));
+    const cardEl = this.createCardElement(card);
+    if (key === this.lastTopCardKey) cardEl.style.animation = 'none';
+    this.lastTopCardKey = key;
+    this.topCardPanel.appendChild(cardEl);
   }
 
   enablePlayButtons(enabled) {
@@ -359,6 +395,40 @@ class UNOGame {
     this.gameScreen.classList.remove('active');
     this.gameOverWinner.textContent = `${winnerName} wins!`;
     this.gameOverScreen.classList.add('active');
+    this.launchConfetti();
+  }
+
+  launchConfetti() {
+    if (!this.confettiLayer) return;
+    this.confettiLayer.innerHTML = '';
+    const colours = ['#e63946', '#f4a261', '#2a9d8f', '#457b9d', '#ffd700', '#ff70a6', '#70d6ff'];
+    for (let i = 0; i < 110; i++) {
+      const piece = document.createElement('div');
+      piece.className = 'confetti-piece';
+      piece.style.left = `${Math.random() * 100}%`;
+      piece.style.background = colours[Math.floor(Math.random() * colours.length)];
+      piece.style.animationDuration = `${2.2 + Math.random() * 2.2}s`;
+      piece.style.animationDelay = `${Math.random() * 1.5}s`;
+      const size = 6 + Math.random() * 10;
+      piece.style.width = `${size}px`;
+      piece.style.height = `${size * (1 + Math.random())}px`;
+      if (Math.random() > 0.6) piece.style.borderRadius = '50%';
+      this.confettiLayer.appendChild(piece);
+    }
+    // A few colour bursts behind the confetti.
+    for (let i = 0; i < 8; i++) {
+      const burst = document.createElement('div');
+      burst.className = 'firework';
+      burst.style.left = `${10 + Math.random() * 80}%`;
+      burst.style.top = `${10 + Math.random() * 50}%`;
+      burst.style.background = colours[Math.floor(Math.random() * colours.length)];
+      burst.style.animationDelay = `${Math.random() * 1.2}s`;
+      burst.style.boxShadow = `0 0 30px 10px ${burst.style.background}`;
+      this.confettiLayer.appendChild(burst);
+    }
+    setTimeout(() => {
+      if (this.confettiLayer) this.confettiLayer.innerHTML = '';
+    }, 7000);
   }
 
   playCard(handIndex) {

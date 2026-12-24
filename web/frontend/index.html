@@ -53,6 +53,7 @@
 
     <!-- Game Over Screen -->
     <div id="gameOverScreen" class="screen game-over">
+      <span class="trophy">🏆</span>
       <h2>Game Over</h2>
       <p id="gameOverWinner"></p>
       <div class="buttons">
@@ -73,6 +74,17 @@
         </div>
       </div>
     </div>
+    <!-- Shuffle Animation Overlay -->
+    <div id="shuffleOverlay" class="shuffle-overlay">
+      <div class="shuffle-cards">
+        <div class="shuffle-card"></div>
+        <div class="shuffle-card"></div>
+        <div class="shuffle-card"></div>
+        <div class="shuffle-card"></div>
+      </div>
+      <div class="shuffle-text">Shuffling<span class="shuffle-dots">Dealing your cards...</span></div>
+    </div>
+    <div id="confettiLayer" class="confetti-layer"></div>
   </div>
 
   <script src="/game.js"></script>
