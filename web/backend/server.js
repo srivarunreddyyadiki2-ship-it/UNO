@@ -133,7 +133,9 @@ function broadcastState(room, extra = {}) {
   }
 }
 
-wss.on('connection', (ws) => {
+wss.on('connection', (ws, req) => {
+  const remote = (req && req.socket && req.socket.remoteAddress) || 'unknown';
+  console.log(`[ws] connected from ${remote}`);
   ws.on('message', (raw) => {
     try {
       const msg = JSON.parse(raw);
@@ -142,7 +144,10 @@ wss.on('connection', (ws) => {
       sendError(ws, e.message);
     }
   });
-  ws.on('close', () => handleDisconnect(ws));
+  ws.on('close', () => {
+    console.log(`[ws] closed from ${remote}`);
+    handleDisconnect(ws);
+  });
 });
 
 function handleDisconnect(ws) {

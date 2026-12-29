@@ -129,10 +129,13 @@ class UNOGame {
     }
   }
 
-  connectToServer() {
+  connectToServer(attempt = 1) {
     const proto = window.location.protocol === 'https:' ? 'wss' : 'ws';
-    this.socket = new WebSocket(`${proto}://${window.location.host}`);
+    const url = `${proto}://${window.location.host}`;
+    this.socket = new WebSocket(url);
+    let opened = false;
     this.socket.addEventListener('open', () => {
+      opened = true;
       if (this.mode === 'create') {
         this.send({ type: 'create_room', playerName: this.playerName });
       } else {
@@ -140,14 +143,19 @@ class UNOGame {
       }
     });
     this.socket.addEventListener('message', (e) => this.handleMessage(e.data));
-    let opened = false;
-    this.socket.addEventListener('open', () => { opened = true; });
     this.socket.addEventListener('close', () => {
-      if (this.inLobby || this.state) {
-        this.showNotification('Connection to the server closed.');
-      } else if (!opened) {
-        this.showNotification('Cannot reach the server. Check that the server is running and the device is on the same Wi-Fi.');
+      if (opened) {
+        if (this.inLobby || this.state) {
+          this.showNotification('Connection to the server closed.');
+        }
+        return;
       }
+      // Try again a few times before showing an error.
+      if (attempt < 3) {
+        setTimeout(() => this.connectToServer(attempt + 1), 800);
+        return;
+      }
+      this.showNotification(`Cannot reach the server (${url}). Check that the server is running and the device is on the same Wi-Fi.`);
     });
   }
 
