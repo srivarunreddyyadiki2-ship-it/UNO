@@ -155,6 +155,8 @@ class Game {
     const player = this.players[this.currentPlayerIndex];
     if (handIndex < 0 || handIndex >= player.hand.length) return false;
     const card = player.hand[handIndex];
+    // While a +4 penalty is pending, only a Wild Draw Four can be played.
+    if (this.pendingDrawCount > 0 && card.type !== 'WILD_DRAW_FOUR') return false;
     return isPlayableForHand(card, this.activeColor, this.getTopDiscard(), player.hand);
   }
 
@@ -164,6 +166,10 @@ class Game {
       return { error: 'Invalid card index.' };
     }
     const card = player.hand[handIndex];
+    // While a +4 penalty is pending, only a Wild Draw Four can be played.
+    if (this.pendingDrawCount > 0 && card.type !== 'WILD_DRAW_FOUR') {
+      return { error: 'Play a Wild Draw Four or take the cards.' };
+    }
     if (!isPlayable(card, this.activeColor, this.getTopDiscard())) {
       return { error: 'This card does not match the active colour or the top card.' };
     }
@@ -302,12 +308,12 @@ class Game {
     this.pendingWild = null;
 
     if (card.type === 'WILD_DRAW_FOUR') {
-      // The next player draws 4 cards and loses the turn. No prompt, no message.
-      const target = nextPlayerIndex(playedIdx, this.direction, count);
-      for (let i = 0; i < 4; i++) this.players[target].hand.push(this.drawCard(target));
-      this.pendingNextIndex = nextPlayerIndex(target, this.direction, count);
+      // Add 4 to the pending penalty. The next player can stack another +4,
+      // or take all the cards and lose the turn.
+      this.pendingDrawCount += 4;
+      this.pendingNextIndex = nextPlayerIndex(playedIdx, this.direction, count);
       this.finishTurn(player);
-      return { success: true, card, colour, drawCount: 4 };
+      return { success: true, card, colour, pendingDrawCount: this.pendingDrawCount };
     }
 
     this.pendingNextIndex = nextPlayerIndex(playedIdx, this.direction, count);
@@ -315,11 +321,34 @@ class Game {
     return { success: true, card, colour };
   }
 
+  // Give the pending +4 penalty to a player and clear it.
+  takePenalty(playerIdx) {
+    const count = this.pendingDrawCount;
+    const p = this.players[playerIdx];
+    if (!p || count <= 0) return 0;
+    for (let i = 0; i < count; i++) p.hand.push(this.drawCard(playerIdx));
+    this.pendingDrawCount = 0;
+    this.hasDrawn = false;
+    return count;
+  }
+
   // Start the 10 second clock for the current player. If it runs out,
   // the player draws one card and the turn passes to the next player.
   beginTurn() {
     this.clearTurnTimer();
     if (this.status !== 'IN_PROGRESS') return;
+    // A player who faces a +4 penalty and has no +4 must take all cards and lose the turn.
+    while (this.pendingDrawCount > 0) {
+      const facing = this.players[this.currentPlayerIndex];
+      if (!facing) { this.pendingDrawCount = 0; break; }
+      if (facing.hand.some((c) => c && c.type === 'WILD_DRAW_FOUR')) break;
+      this.takePenalty(this.currentPlayerIndex);
+      const next = nextPlayerIndex(this.currentPlayerIndex, this.direction, this.players.length);
+      this.currentPlayerIndex = next;
+      if (!this.players[next] || !this.players[next].connected) {
+        this.advanceToConnected(next);
+      }
+    }
     const idx = this.currentPlayerIndex;
     this.turnDeadline = Date.now() + TURN_TIME_MS;
     this.turnTimer = setTimeout(() => {
@@ -328,7 +357,9 @@ class Game {
       this.turnDeadline = 0;
       const p = this.players[idx];
       if (!p) return;
-      if (!this.hasDrawn) {
+      if (this.pendingDrawCount > 0) {
+        this.takePenalty(idx);
+      } else if (!this.hasDrawn) {
         p.hand.push(this.drawCard(idx));
       }
       this.hasDrawn = false;
@@ -352,6 +383,14 @@ class Game {
 
   drawCardForCurrent() {
     if (this.status !== 'IN_PROGRESS') return { error: 'Not in progress.' };
+    // Taking from the draw pile while a +4 penalty is pending means taking all the cards.
+    if (this.pendingDrawCount > 0) {
+      const taken = this.takePenalty(this.currentPlayerIndex);
+      this.pendingNextIndex = nextPlayerIndex(this.currentPlayerIndex, this.direction, this.players.length);
+      this.applyPendingAdvance();
+      this.beginTurn();
+      return { drawn: null, acceptedPenalty: taken };
+    }
     if (this.hasDrawn) return { error: 'You already drew a card. Play a card or press Next.' };
     const player = this.players[this.currentPlayerIndex];
     const drawn = this.drawCard(this.currentPlayerIndex);
@@ -464,6 +503,7 @@ class Game {
       direction: this.direction,
       status: this.status,
       hasDrawn: this.hasDrawn,
+      pendingDrawCount: this.pendingDrawCount,
       unoPendingIndex: (this.unoPendingIndex >= 0 && !this.unoDeclared.has(this.unoPendingIndex)) ? this.unoPendingIndex : -1,
       turnSecondsLeft: (this.status === 'IN_PROGRESS' && this.turnDeadline)
         ? Math.max(0, Math.ceil((this.turnDeadline - Date.now()) / 1000))

@@ -269,7 +269,7 @@ class UNOGame {
   }
 
   showHowToPlay() {
-    this.showNotification('UNO Rules: Match by colour, number, or symbol. Wild cards choose a colour. Wild Draw Four lets you pick the colour, and the next player draws 4 cards and loses the turn. Each player has 10 seconds to play. First to 0 cards wins.');
+    this.showNotification('UNO Rules: Match by colour, number, or symbol. Wild cards choose a colour. Wild Draw Four adds 4 cards to the penalty. The next player can play another +4 to stack it, or take all the cards. Each player has 10 seconds to play. First to 0 cards wins.');
   }
 
   nameFor(state, index) {
@@ -383,13 +383,16 @@ class UNOGame {
     const hand = state.hand || [];
     const myTurn = state.currentPlayerIndex === state.yourIndex;
     const canPlay = state.status === 'IN_PROGRESS' && myTurn;
+    const pendingPenalty = state.pendingDrawCount > 0;
     hand.forEach((card, index) => {
       const cardDiv = this.createCardElement(card);
       if (this.dealNextRender) {
         cardDiv.classList.add('dealing');
         cardDiv.style.animationDelay = `${index * 90}ms`;
       }
-      if (!canPlay) {
+      // While a +4 penalty is pending, only a Wild Draw Four can be played.
+      const playable = canPlay && (!pendingPenalty || card.type === 'WILD_DRAW_FOUR');
+      if (!playable) {
         cardDiv.classList.add('inactive-card');
       } else {
         cardDiv.classList.add('can-play');
@@ -473,7 +476,8 @@ class UNOGame {
       label = state.winner ? `${state.winner.name} wins!` : 'Game over';
     } else if (state.status === 'IN_PROGRESS' && current) {
       const secs = this.turnEndsAt ? Math.max(0, Math.ceil((this.turnEndsAt - Date.now()) / 1000)) : 0;
-      label = `${current.name}${state.currentPlayerIndex === yourIndex ? ' (you)' : ''} - ${secs}s`;
+      const penalty = state.pendingDrawCount > 0 ? ` | +4 chain: ${state.pendingDrawCount} cards` : '';
+      label = `${current.name}${state.currentPlayerIndex === yourIndex ? ' (you)' : ''} - ${secs}s${penalty}`;
     } else if (state.status === 'AWAITING_COLOUR' && current) {
       label = state.currentPlayerIndex === yourIndex ? ' - choose a colour' : ` - ${current.name} is choosing a colour`;
     }
