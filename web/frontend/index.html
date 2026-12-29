@@ -2,106 +2,323 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>UNO - Local Card Game</title>
-  <link rel="stylesheet" href="/style.css?v=5">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#070b18">
+  <title>UNO - Premium Card Game</title>
+  <link rel="stylesheet" href="/style.css?v=6">
 </head>
-<body>
+<body class="app-body">
+  <!-- Animated background -->
+  <div class="bg-fx" aria-hidden="true">
+    <span class="orb orb-1"></span>
+    <span class="orb orb-2"></span>
+    <span class="orb orb-3"></span>
+    <span class="bg-grid"></span>
+  </div>
+
   <div class="container">
-    <!-- Welcome Screen -->
-    <div id="welcomeScreen" class="screen active">
-      <h1>UNO</h1>
-      <p>A 2-4 player card game. Play together from different devices.</p>
-      <div class="buttons">
-        <button id="btnNewGame" class="btn-primary">New Game</button>
-        <button id="btnHowTo" class="btn-secondary">How to Play</button>
-        <button id="btnExit" class="btn-secondary">Exit</button>
-      </div>
-    </div>
 
-    <!-- Lobby Screen -->
-    <div id="lobbyScreen" class="screen lobby-screen">
-      <h2 class="lobby-title">Game Lobby</h2>
-      <p class="lobby-code-label">Room code</p>
-      <div id="roomCodeDisplay" class="room-code"></div>
-      <p class="lobby-hint">Other players open this address on their device, choose Join Room, and type this code.</p>
-      <ul id="lobbyPlayers" class="lobby-players"></ul>
-      <p id="lobbyStatus" class="lobby-status"></p>
-      <div class="buttons">
-        <button id="btnStartOnline" class="btn-primary" disabled>Start Game</button>
-        <button id="btnLeaveLobby" class="btn-secondary">Leave</button>
-      </div>
-    </div>
-
-    <!-- Game Screen -->
-    <div id="gameScreen" class="screen">
-      <!-- Top Card and Draw Pile -->
-      <div class="table-area">
-        <div id="topCardPanel" class="top-card-panel">
-          <div id="topCardLabel" class="card-label"></div>
+    <!-- ===================== LANDING / WELCOME ===================== -->
+    <div id="welcomeScreen" class="screen active landing-screen">
+      <header class="landing-nav">
+        <div class="brand">
+          <span class="brand-card">U</span>
+          <span class="brand-text">UNO<small>NIGHT</small></span>
         </div>
-        <!-- Draw pile (click to draw) -->
-        <div id="drawPilePanel" class="draw-pile-panel" onclick="game.drawCard()"></div>
-        <button id="btnNext" class="next-btn" onclick="game.keepDrawnCard()">Next</button>
+        <nav class="landing-links" aria-label="Page sections">
+          <a href="#features">Features</a>
+          <a href="#how-to">How to Play</a>
+          <a href="#rules">Rules</a>
+        </nav>
+        <div class="nav-actions">
+          <button class="icon-btn sound-toggle" type="button" aria-label="Toggle sound" title="Sound on/off">🔊</button>
+          <button id="btnExit" class="btn btn-ghost btn-sm" type="button">Exit</button>
+        </div>
+      </header>
+
+      <section class="hero">
+        <span class="hero-badge"><i></i> LIVE MULTIPLAYER CARD GAME</span>
+        <h1 class="hero-logo" aria-label="UNO">
+          <span class="letter l-red">U</span><span class="letter l-yellow">N</span><span class="letter l-blue">O</span>
+        </h1>
+        <p class="hero-sub">Fast hands. Big plays. Stack the +4, call UNO, and take the win.
+          Play with friends on your Wi-Fi or face the AI.</p>
+        <div class="hero-actions">
+          <button id="btnNewGame" class="btn btn-play" type="button">▶ PLAY NOW</button>
+          <button id="btnHowTo" class="btn btn-glass" type="button">How to Play</button>
+        </div>
+        <ul class="hero-stats" aria-label="Game facts">
+          <li><strong>2–4</strong><span>Players</span></li>
+          <li><strong>108</strong><span>Cards</span></li>
+          <li><strong>20s</strong><span>Turn Timer</span></li>
+          <li><strong>1v1</strong><span>AI Mode</span></li>
+        </ul>
+        <div id="floatingCards" class="floating-cards" aria-hidden="true"></div>
+      </section>
+
+      <section id="features" class="landing-section">
+        <div class="section-head">
+          <span class="kicker">WHY YOU'LL LOVE IT</span>
+          <h2>Built for game night</h2>
+          <p>Every round is quick, sharp, and full of surprises.</p>
+        </div>
+        <div class="feature-grid">
+          <article class="feature-card">
+            <span class="feature-icon fi-red">🌐</span>
+            <h3>Online Rooms</h3>
+            <p>Create a room and share the code. Friends join from their own phone or laptop on the same Wi-Fi.</p>
+          </article>
+          <article class="feature-card">
+            <span class="feature-icon fi-blue">🤖</span>
+            <h3>Play vs AI</h3>
+            <p>No friends around? Start a 1 vs 1 match against the computer in one click.</p>
+          </article>
+          <article class="feature-card">
+            <span class="feature-icon fi-yellow">⚡</span>
+            <h3>+4 Stacking</h3>
+            <p>Answer a Wild Draw Four with your own +4 and pass the growing chain to the next player.</p>
+          </article>
+          <article class="feature-card">
+            <span class="feature-icon fi-green">⏱️</span>
+            <h3>Live Turn Timer</h3>
+            <p>Each player gets 20 seconds. Run out of time and you draw a card while the turn moves on.</p>
+          </article>
+        </div>
+      </section>
+
+      <section id="how-to" class="landing-section">
+        <div class="section-head">
+          <span class="kicker">QUICK START</span>
+          <h2>How to Play</h2>
+          <p>Four simple steps and you are in the game.</p>
+        </div>
+        <ol class="steps">
+          <li class="step-card">
+            <span class="step-num">1</span>
+            <h3>Pick a name</h3>
+            <p>Open New Game and enter the name other players will see at the table.</p>
+          </li>
+          <li class="step-card">
+            <span class="step-num">2</span>
+            <h3>Create or join</h3>
+            <p>Host a room and pick 2, 3, or 4 players, share the code, or join with a friend's code.</p>
+          </li>
+          <li class="step-card">
+            <span class="step-num">3</span>
+            <h3>Match the card</h3>
+            <p>Play a card with the same colour, number, or symbol as the top card. Wild cards always fit.</p>
+          </li>
+          <li class="step-card">
+            <span class="step-num">4</span>
+            <h3>Call UNO and win</h3>
+            <p>Down to one card? Press Say UNO in time. Play your last card to win the round.</p>
+          </li>
+        </ol>
+      </section>
+
+      <section id="rules" class="landing-section">
+        <div class="section-head">
+          <span class="kicker">CARD GUIDE</span>
+          <h2>Game Rules</h2>
+          <p>Know your cards before the first deal.</p>
+        </div>
+        <div class="rules-grid">
+          <article class="rule-card">
+            <div class="rule-strip strip-red"></div>
+            <h3>Number Cards</h3>
+            <p>Match the active colour or the same number. The active colour changes to the card you play.</p>
+          </article>
+          <article class="rule-card">
+            <div class="rule-strip strip-blue"></div>
+            <h3>Skip &amp; Reverse</h3>
+            <p>Skip makes the next player lose a turn. Reverse flips the direction. In a 2-player game, Reverse acts like Skip.</p>
+          </article>
+          <article class="rule-card">
+            <div class="rule-strip strip-yellow"></div>
+            <h3>Draw Two (+2)</h3>
+            <p>The next player draws two cards and loses their turn.</p>
+          </article>
+          <article class="rule-card">
+            <div class="rule-strip strip-green"></div>
+            <h3>Wild Cards</h3>
+            <p>Wild lets you pick the next colour. Wild Draw Four adds 4 cards to the chain and can be played at any time.</p>
+          </article>
+          <article class="rule-card">
+            <div class="rule-strip strip-gold"></div>
+            <h3>+4 Chain</h3>
+            <p>Only a +4 can answer a pending +4. A player without one takes the whole chain and loses the turn. Click the draw pile to take it.</p>
+          </article>
+          <article class="rule-card">
+            <div class="rule-strip strip-white"></div>
+            <h3>UNO &amp; Drawing</h3>
+            <p>After a play leaves one card, call UNO within 5 seconds or draw 2. You may draw even with a playable card, then play it or press Next.</p>
+          </article>
+        </div>
+      </section>
+
+      <footer class="landing-footer">
+        <div class="footer-brand">
+          <span class="brand-card">U</span>
+          <span>UNO Night</span>
+        </div>
+        <p>An unofficial, educational UNO-style game. Not affiliated with Mattel.
+          Original card artwork and interface.</p>
+        <p class="footer-small">Play on your local network. No accounts. No ads.</p>
+      </footer>
+    </div>
+
+    <!-- ===================== LOBBY ===================== -->
+    <div id="lobbyScreen" class="screen lobby-screen">
+      <div class="glass lobby-panel">
+        <span class="kicker">GAME LOBBY</span>
+        <h2 class="lobby-title">Waiting for players</h2>
+        <p class="lobby-code-label">Share this room code</p>
+        <div class="room-code-row">
+          <div id="roomCodeDisplay" class="room-code">------</div>
+          <button id="btnCopyCode" class="btn btn-glass btn-sm" type="button">Copy</button>
+        </div>
+        <p class="lobby-hint">Other players open this address, choose Join Room, and type the code.</p>
+        <div class="lobby-count-row">
+          <span id="lobbyCount" class="lobby-count">0 / 4 players</span>
+          <span id="lobbyMax" class="lobby-max"></span>
+        </div>
+        <ul id="lobbyPlayers" class="lobby-players"></ul>
+        <p id="lobbyStatus" class="lobby-status"></p>
+        <div class="buttons lobby-buttons">
+          <button id="btnStartOnline" class="btn btn-play" type="button" disabled>Start Game</button>
+          <button id="btnLeaveLobby" class="btn btn-ghost" type="button">Leave Room</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===================== GAME SCREEN ===================== -->
+    <div id="gameScreen" class="screen game-screen">
+      <div class="game-topbar">
+        <div class="brand brand-small">
+          <span class="brand-card">U</span>
+          <span class="brand-text">UNO<small>NIGHT</small></span>
+        </div>
+        <div class="topbar-chips">
+          <span class="chip">Room <b id="roomChip">------</b></span>
+          <span class="chip">Active <b id="activeColorChip">-</b></span>
+        </div>
+        <div class="topbar-actions">
+          <button class="icon-btn sound-toggle" type="button" aria-label="Toggle sound" title="Sound on/off">🔊</button>
+          <button id="btnMainMenu" class="btn btn-ghost btn-sm" type="button">Menu</button>
+        </div>
       </div>
 
-      <!-- Turn Indicator -->
-      <div id="turnLabel" class="turn-label"></div>
+      <div id="tableBoard" class="table-board" data-count="2">
+        <div id="seatTop" class="seat-zone seat-top"></div>
+        <div id="seatLeft" class="seat-zone seat-left"></div>
+        <div id="seatRight" class="seat-zone seat-right"></div>
 
-      <!-- Active Color -->
-      <div id="activeColorLabel" class="active-color-label"></div>
+        <div class="table-center">
+          <div id="turnLabel" class="turn-label"></div>
+          <div class="piles">
+            <div class="pile-wrap">
+              <div id="drawPilePanel" class="draw-pile-panel" role="button" tabindex="0" aria-label="Draw pile">
+                <div class="pile-card card-back"><span>UNO</span></div>
+                <span class="pile-tag">Draw</span>
+              </div>
+            </div>
+            <div class="pile-wrap">
+              <div class="pile-discard">
+                <div id="topCardPanel" class="top-card-panel"></div>
+                <div id="drawPileCount" class="pile-count"></div>
+              </div>
+              <span class="pile-tag">Discard</span>
+            </div>
+          </div>
+          <div class="center-status">
+            <span id="activeColorLabel" class="active-color-label">Active: -</span>
+            <span id="directionLabel" class="direction-chip">↻ Clockwise</span>
+            <span id="chainLabel" class="chain-label"></span>
+          </div>
+          <button id="btnNext" class="next-btn" type="button" disabled>Keep &amp; Next</button>
+        </div>
+      </div>
 
-      <!-- Players -->
-      <div id="playerArea" class="player-area"></div>
+      <div class="hand-dock">
+        <div class="hand-header">
+          <div id="yourProfile" class="your-profile"></div>
+          <div id="handHint" class="hand-hint"></div>
+        </div>
+        <div id="handPanel" class="hand-panel"></div>
+      </div>
 
-      <!-- Hand -->
-      <div id="handPanel" class="hand-panel"></div>
-
-      <!-- Action Buttons -->
       <div id="actionButtons" class="action-buttons">
-        <button id="btnUno" class="action-btn">Say UNO</button>
-        <button id="btnCatchUno" class="action-btn">Catch UNO</button>
-        <button id="btnMainMenu" class="action-btn">Main Menu</button>
+        <button id="btnUno" class="action-btn uno-btn" type="button" disabled>UNO!</button>
+        <button id="btnCatchUno" class="action-btn catch-btn" type="button" disabled>Catch UNO</button>
       </div>
     </div>
 
-    <!-- Game Over Screen -->
+    <!-- ===================== GAME OVER ===================== -->
     <div id="gameOverScreen" class="screen game-over">
-      <span class="trophy">🏆</span>
-      <h2>Game Over</h2>
-      <p id="gameOverWinner"></p>
-      <p id="rematchHint" class="lobby-status"></p>
-      <div class="buttons">
-        <button id="btnPlayAgain" class="btn-primary">Play Again</button>
-        <button id="btnChangePlayers" class="btn-secondary">Change Players</button>
-        <button id="btnMainMenu2" class="btn-secondary">Main Menu</button>
+      <div class="victory-glow" aria-hidden="true"></div>
+      <div class="game-over-card">
+        <span class="trophy" aria-hidden="true">🏆</span>
+        <span class="kicker">ROUND COMPLETE</span>
+        <h2 class="winner-title">WINNER</h2>
+        <div id="winnerAvatar" class="winner-avatar"></div>
+        <p id="gameOverWinner"></p>
+        <p id="winnerStats" class="winner-stats"></p>
+        <p id="rematchHint" class="lobby-status"></p>
+        <div class="buttons gameover-buttons">
+          <button id="btnPlayAgain" class="btn btn-play" type="button">Play Again</button>
+          <button id="btnChangePlayers" class="btn btn-glass" type="button">Change Players</button>
+          <button id="btnMainMenu2" class="btn btn-ghost" type="button">Main Menu</button>
+        </div>
       </div>
     </div>
-    <!-- Colour Picker (for Wild cards) -->
-    <div id="colourPicker" class="colour-picker">
-      <div class="colour-box">
+
+    <!-- ===================== OVERLAYS ===================== -->
+    <div id="colourPicker" class="modal colour-picker" role="dialog" aria-modal="true" aria-label="Choose a colour">
+      <div class="colour-box glass">
+        <span class="kicker">WILD CARD</span>
         <h3>Choose a Colour</h3>
         <div class="colour-options">
-          <button class="colour-btn red" data-colour="RED">Red</button>
-          <button class="colour-btn yellow" data-colour="YELLOW">Yellow</button>
-          <button class="colour-btn green" data-colour="GREEN">Green</button>
-          <button class="colour-btn blue" data-colour="BLUE">Blue</button>
+          <button class="colour-btn red" data-colour="RED" type="button"><span class="colour-dot"></span>RED</button>
+          <button class="colour-btn blue" data-colour="BLUE" type="button"><span class="colour-dot"></span>BLUE</button>
+          <button class="colour-btn green" data-colour="GREEN" type="button"><span class="colour-dot"></span>GREEN</button>
+          <button class="colour-btn yellow" data-colour="YELLOW" type="button"><span class="colour-dot"></span>YELLOW</button>
         </div>
       </div>
     </div>
-    <!-- Shuffle Animation Overlay -->
+
+    <div id="howToModal" class="modal" role="dialog" aria-modal="true" aria-label="How to play UNO">
+      <div class="howto-box glass">
+        <button id="btnCloseHowTo" class="modal-close" type="button" aria-label="Close">✕</button>
+        <span class="kicker">RULES SUMMARY</span>
+        <h3>How to Play</h3>
+        <ul class="howto-list">
+          <li><b>Match:</b> play a card with the same colour, the same number, or the same symbol as the top discard. Wild cards are always playable.</li>
+          <li><b>Draw:</b> click the draw pile to take one card. If you can play a card after drawing, play it or press Keep &amp; Next.</li>
+          <li><b>Actions:</b> Skip skips the next player. Reverse changes direction (with 2 players, it acts like Skip). +2 makes the next player draw 2 and lose their turn.</li>
+          <li><b>Wild:</b> choose the active colour from Red, Blue, Green, or Yellow.</li>
+          <li><b>+4 Chain:</b> Wild Draw Four is legal at any time and adds 4 cards to the chain. Only a +4 can answer it. A player without a +4 takes all cards and loses the turn. Timeout also takes the chain.</li>
+          <li><b>UNO:</b> after your play leaves one card, press UNO! within 5 seconds. If you do not, you draw 2. Other players can press Catch UNO while the prompt is open.</li>
+          <li><b>Timer:</b> each turn lasts 20 seconds. When time runs out, the player draws 1 card (if not already drawn) and the turn passes.</li>
+          <li><b>Win:</b> first player to play their last card wins the round.</li>
+        </ul>
+        <button id="btnHowToPlay" class="btn btn-play" type="button">Got it, let's play</button>
+      </div>
+    </div>
+
     <div id="shuffleOverlay" class="shuffle-overlay">
-      <div class="shuffle-cards">
-        <div class="shuffle-card"></div>
-        <div class="shuffle-card"></div>
-        <div class="shuffle-card"></div>
-        <div class="shuffle-card"></div>
+      <div class="shuffle-cards" aria-hidden="true">
+        <div class="shuffle-card sc-1"></div>
+        <div class="shuffle-card sc-2"></div>
+        <div class="shuffle-card sc-3"></div>
+        <div class="shuffle-card sc-4"></div>
       </div>
       <div class="shuffle-text">Shuffling<span class="shuffle-dots">Dealing your cards...</span></div>
     </div>
-    <div id="confettiLayer" class="confetti-layer"></div>
+
+    <div id="fxBanner" class="fx-banner" aria-live="polite"></div>
+    <div id="confettiLayer" class="confetti-layer" aria-hidden="true"></div>
   </div>
 
-  <script src="/game.js?v=5"></script>
+  <script src="/game.js?v=6"></script>
 </body>
 </html>

@@ -168,6 +168,7 @@ function broadcastLobby(room) {
       type: 'lobby_update',
       roomCode: room.code,
       players: names,
+      maxPlayers: room.maxPlayers || 4,
       yourIndex: i,
       isHost: p.ws === room.hostWs
     }));
@@ -254,12 +255,16 @@ function handleWsMessage(ws, msg) {
         return;
       }
       const name = cleanName(msg.playerName, 'Player 1');
+      // Optional room size chosen by the host (2 to 4 players).
+      const requested = Number(msg.maxPlayers);
+      const maxPlayers = Number.isInteger(requested) ? Math.min(4, Math.max(2, requested)) : 4;
       const room = {
         code: roomCode,
         hostWs: ws,
         players: [{ name, ws }],
         clients: new Map([[ws, 0]]),
-        game: null
+        game: null,
+        maxPlayers
       };
       rooms.set(roomCode, room);
       send(ws, { type: 'room_created', roomCode });
@@ -280,7 +285,8 @@ function handleWsMessage(ws, msg) {
         clients: new Map([[ws, 0]]),
         game: null,
         isAI: true,
-        aiTimer: null
+        aiTimer: null,
+        maxPlayers: 2
       };
       rooms.set(code, room);
       const players = [
@@ -301,7 +307,7 @@ function handleWsMessage(ws, msg) {
         sendError(ws, 'This game has already started.');
         return;
       }
-      if (room.players.length >= 4) {
+      if (room.players.length >= (room.maxPlayers || 4)) {
         sendError(ws, 'This room is full.');
         return;
       }

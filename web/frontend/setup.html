@@ -2,30 +2,72 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>UNO - Play Online</title>
-  <link rel="stylesheet" href="/style.css?v=5">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#070b18">
+  <title>UNO - New Game</title>
+  <link rel="stylesheet" href="/style.css?v=6">
 </head>
-<body>
-  <div class="container setup-page">
-    <h2>New Game</h2>
-    <p class="setup-hint">Play with friends on the same network, or play a 1 vs 1 game against the computer.</p>
-    <div class="name-inputs">
-      <input id="playerNameInput" type="text" maxlength="20" placeholder="Your name" autocomplete="off">
-    </div>
-    <div class="room-options">
-      <button id="btnCreateRoom" class="btn-primary" disabled>Create Room</button>
-      <div class="join-row">
-        <input id="roomCodeInput" type="text" maxlength="6" placeholder="Room code" autocomplete="off">
-        <button id="btnJoinRoom" class="btn-secondary" disabled>Join Room</button>
-      </div>
-      <button id="btnPlayAI" class="btn-secondary" disabled>Play vs AI (1 vs 1)</button>
-    </div>
-    <div class="buttons">
-      <button id="btnSetupBack" class="btn-secondary">Back</button>
-    </div>
+<body class="app-body">
+  <div class="bg-fx" aria-hidden="true">
+    <span class="orb orb-1"></span>
+    <span class="orb orb-2"></span>
+    <span class="orb orb-3"></span>
+    <span class="bg-grid"></span>
   </div>
 
-  <script src="/setup.js?v=5"></script>
+  <div class="container setup-page">
+    <div class="glass setup-card">
+      <header class="setup-head">
+        <span class="kicker">NEW GAME</span>
+        <h2>Set Up Your Table</h2>
+        <p class="setup-hint">Play with friends on the same Wi-Fi, or go 1 vs 1 against the computer.</p>
+      </header>
+
+      <div class="profile-preview">
+        <div id="avatarPreview" class="preview-avatar" aria-hidden="true">🦊</div>
+        <div>
+          <label class="field-label" for="playerNameInput">Your player name</label>
+          <input id="playerNameInput" type="text" maxlength="20" placeholder="Enter your name" autocomplete="off">
+        </div>
+      </div>
+
+      <section class="setup-section">
+        <span class="setup-section-title">Room size</span>
+        <div class="count-buttons" role="group" aria-label="Maximum players in a new room">
+          <button class="count-btn" data-count="2" type="button"><b>2</b><span>Players</span></button>
+          <button class="count-btn" data-count="3" type="button"><b>3</b><span>Players</span></button>
+          <button class="count-btn selected" data-count="4" type="button"><b>4</b><span>Players</span></button>
+        </div>
+        <p class="setup-mini-note">This sets the room limit. Minimum 2 players are needed to start.</p>
+      </section>
+
+      <section class="setup-section">
+        <span class="setup-section-title">Create a room</span>
+        <button id="btnCreateRoom" class="btn btn-play btn-wide" type="button" disabled>Create Room</button>
+      </section>
+
+      <div class="or-divider"><span>OR JOIN A FRIEND</span></div>
+
+      <section class="setup-section">
+        <div class="join-row">
+          <input id="roomCodeInput" type="text" maxlength="6" placeholder="ROOM CODE" autocomplete="off" aria-label="Room code">
+          <button id="btnJoinRoom" class="btn btn-glass" type="button" disabled>Join Room</button>
+        </div>
+      </section>
+
+      <div class="ai-row">
+        <button id="btnPlayAI" class="btn btn-ai btn-wide" type="button" disabled>
+          <span class="ai-icon">🤖</span> Play vs AI (1 vs 1)
+        </button>
+      </div>
+
+      <div class="buttons setup-buttons">
+        <button id="btnSetupBack" class="btn btn-ghost" type="button">← Back to Home</button>
+      </div>
+    </div>
+    <p class="setup-disclaimer">Unofficial UNO-style game. Original artwork and interface.</p>
+  </div>
+
+  <script src="/setup.js?v=6"></script>
 </body>
 </html>

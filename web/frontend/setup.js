@@ -4,21 +4,8 @@ function showNotification(message) {
 
   const div = document.createElement('div');
   div.id = 'uno-notification';
+  div.className = 'toast';
   div.textContent = message;
-  div.style.position = 'fixed';
-  div.style.top = '50%';
-  div.style.left = '50%';
-  div.style.transform = 'translate(-50%, -50%)';
-  div.style.background = 'rgba(0, 0, 0, 0.8)';
-  div.style.color = 'white';
-  div.style.padding = '12px 24px';
-  div.style.borderRadius = '8px';
-  div.style.fontFamily = 'SansSerif';
-  div.style.fontSize = '14px';
-  div.style.zIndex = '1000';
-  div.style.boxShadow = '0 4px 12px rgba(0,0,0,0.5)';
-  div.style.maxWidth = '80%';
-  div.style.textAlign = 'center';
   document.body.appendChild(div);
 
   setTimeout(() => {
@@ -26,6 +13,15 @@ function showNotification(message) {
     div.style.transition = 'opacity 0.5s';
     setTimeout(() => div.remove(), 500);
   }, 3000);
+}
+
+const AVATARS = ['🦊', '🐼', '🐯', '🐸', '🦁', '🐺', '🐙', '🦄', '🐲', '🐨', '🦉', '🐻'];
+
+function avatarFor(name) {
+  let hash = 0;
+  const text = String(name || '');
+  for (let i = 0; i < text.length; i++) hash = (hash * 31 + text.charCodeAt(i)) >>> 0;
+  return AVATARS[hash % AVATARS.length];
 }
 
 class PlayerSetup {
@@ -36,14 +32,26 @@ class PlayerSetup {
     this.btnJoinRoom = document.getElementById('btnJoinRoom');
     this.btnPlayAI = document.getElementById('btnPlayAI');
     this.btnSetupBack = document.getElementById('btnSetupBack');
+    this.avatarPreview = document.getElementById('avatarPreview');
+    this.countButtons = document.querySelectorAll('.count-btn');
+    this.maxPlayers = 4;
     this.init();
   }
 
   init() {
-    this.nameInput.addEventListener('input', () => this.updateButtons());
+    this.nameInput.addEventListener('input', () => {
+      this.updatePreview();
+      this.updateButtons();
+    });
     this.roomCodeInput.addEventListener('input', () => {
       this.roomCodeInput.value = this.roomCodeInput.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
       this.updateButtons();
+    });
+    this.countButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        this.maxPlayers = Number(btn.dataset.count) || 4;
+        this.countButtons.forEach((b) => b.classList.toggle('selected', b === btn));
+      });
     });
     this.btnCreateRoom.addEventListener('click', () => this.createRoom());
     this.btnJoinRoom.addEventListener('click', () => this.joinRoom());
@@ -51,11 +59,20 @@ class PlayerSetup {
     this.btnSetupBack.addEventListener('click', () => {
       window.location.href = '/index.html';
     });
+    this.nameInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !this.btnCreateRoom.disabled) this.createRoom();
+    });
+    this.updatePreview();
+    this.updateButtons();
     this.nameInput.focus();
   }
 
   getName() {
     return this.nameInput.value.trim().slice(0, 20);
+  }
+
+  updatePreview() {
+    if (this.avatarPreview) this.avatarPreview.textContent = avatarFor(this.getName() || 'Player');
   }
 
   updateButtons() {
@@ -72,7 +89,7 @@ class PlayerSetup {
       showNotification('Enter your name first.');
       return;
     }
-    window.location.href = `/index.html?mode=create&name=${encodeURIComponent(name)}`;
+    window.location.href = `/index.html?mode=create&name=${encodeURIComponent(name)}&players=${this.maxPlayers}`;
   }
 
   playAI() {
