@@ -15,15 +15,60 @@
   --select-yellow: #fff4a8;
 }
 
-/* Welcome Screen */
+/* Base: fill the device screen on phone, tablet and desktop */
+* { box-sizing: border-box; }
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  min-height: 100%;
+  background: var(--bg-dark);
+  color: var(--text-light);
+  font-family: Arial, Helvetica, sans-serif;
+  overflow-x: hidden;
+}
+.container { width: 100%; min-height: 100vh; min-height: 100dvh; }
+
+/* Welcome Screen: details in the middle of the device screen */
 #welcomeScreen { background: var(--bg-dark); }
-#welcomeScreen h1 { color: var(--gold); text-align: center; margin: 40px 0 20px; }
-#welcomeScreen p { color: var(--text-muted); text-align: center; }
+#welcomeScreen.active {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: 24px 20px;
+  text-align: center;
+}
+#welcomeScreen h1 { color: var(--gold); text-align: center; margin: 0 0 16px; font-size: clamp(48px, 14vw, 84px); }
+#welcomeScreen p { color: var(--text-muted); text-align: center; margin: 0 0 28px; max-width: 420px; }
 #welcomeScreen .buttons { display: flex; flex-direction: column; gap: 15px; align-items: center; }
+#welcomeScreen .btn-primary, #welcomeScreen .btn-secondary {
+  min-width: 180px;
+  padding: 10px 24px;
+  border-radius: 6px;
+  border: 2px solid var(--border);
+  font-size: 16px;
+  cursor: pointer;
+}
+#welcomeScreen .btn-primary { background: var(--gold); color: var(--text-dark); font-weight: bold; }
+#welcomeScreen .btn-secondary { background: var(--bg-panel); color: var(--text-light); }
 
 /* Player Setup Page */
-.setup-page { background: var(--bg-dark); color: var(--text-light); min-height: 600px; padding: 20px; }
-.setup-page h2 { color: var(--gold); text-align: center; padding: 30px 0 20px; margin: 0; }
+.setup-page {
+  background: var(--bg-dark);
+  color: var(--text-light);
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+}
+.setup-page h2 { color: var(--gold); text-align: center; padding: 0 0 12px; margin: 0; }
+.setup-page .setup-hint { margin: 0 0 16px; max-width: 420px; }
 .count-buttons { display: flex; justify-content: center; gap: 15px; margin-bottom: 25px; }
 .count-btn {
   background: var(--bg-panel);
@@ -37,7 +82,7 @@
 }
 .count-btn:hover { border-color: var(--gold); }
 .count-btn.selected { background: var(--select-yellow); color: var(--text-dark); border-color: var(--gold); }
-.name-inputs { display: flex; flex-direction: column; gap: 12px; align-items: center; margin-bottom: 25px; min-height: 140px; }
+.name-inputs { display: flex; flex-direction: column; gap: 12px; align-items: center; margin-bottom: 20px; }
 .name-inputs input {
   width: 240px;
   padding: 10px;
@@ -88,7 +133,13 @@
 .join-row input:focus { outline: none; border-color: var(--gold); }
 
 /* Lobby Screen */
-.lobby-screen { background: var(--bg-dark); min-height: 600px; padding: 30px 20px; text-align: center; }
+.lobby-screen { background: var(--bg-dark); min-height: 100vh; min-height: 100dvh; padding: 30px 20px; text-align: center; }
+.screen.lobby-screen.active {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+}
 .lobby-title { color: var(--gold); margin: 0 0 20px; }
 .lobby-code-label { color: var(--text-muted); margin: 0 0 6px; }
 .room-code {
@@ -134,9 +185,17 @@
 .lobby-screen .btn-secondary { background: var(--bg-panel); color: var(--text-light); }
 .lobby-screen .btn-primary:disabled { opacity: 0.4; cursor: not-allowed; }
 
-/* Game Screen */
-#gameScreen { background: var(--bg-dark); min-height: 600px; }
-.table-area { display: flex; justify-content: center; align-items: center; gap: 24px; height: 200px; }
+/* Game Screen: fit the device screen, no page scrolling */
+#gameScreen { background: var(--bg-dark); }
+#gameScreen.active {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+}
+.table-area { display: flex; justify-content: center; align-items: center; gap: 24px; height: clamp(120px, 24vh, 200px); flex-shrink: 0; }
 .top-card-panel { width: 80px; height: 120px; display: flex; justify-content: center; align-items: center; position: relative; }
 .draw-pile-panel {
   width: 80px;
@@ -174,9 +233,10 @@
   color: var(--gold); 
   font-size: 20px; 
   text-align: center; 
-  padding: 10px;
+  padding: 10px 6px;
   font-weight: bold;
   margin-bottom: 5px;
+  flex-shrink: 0;
 }
 .active-color-label {
   color: var(--gold); 
@@ -184,11 +244,14 @@
   text-align: center; 
   padding: 5px;
   font-weight: bold;
+  flex-shrink: 0;
 }
 .player-area {
-  display: flex; justify-content: space-around; 
-  padding: 10px; 
+  display: flex; justify-content: space-around;
+  padding: 10px;
   margin: 10px 0;
+  flex-shrink: 0;
+  gap: 8px;
 }
 .player {
   text-align: center; 
@@ -200,7 +263,17 @@
   border-radius: 8px;
   border: 2px solid transparent;
 }
-.hand-panel { padding: 20px; display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; min-height: 140px; }
+.hand-panel {
+  padding: 12px 16px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: center;
+  align-content: center;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
 .card {
   width: 80px; height: 120px; border-radius: 8px;
   display: inline-flex; align-items: center; justify-content: center;
@@ -218,8 +291,11 @@
 .wild-label { font-size: 14px; color: white; }
 .player.current { border: 2px solid var(--gold); }
 .action-buttons {
-  display: flex; justify-content: center; gap: 15px; 
-  margin: 20px 0; 
+  display: flex; justify-content: center; gap: 15px;
+  margin: 12px 0 16px;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+  padding: 0 8px;
 }
 .action-btn {
   background: var(--bg-panel);
@@ -233,7 +309,7 @@
 .action-btn:hover { border-color: var(--gold); background: var(--select-yellow); color: var(--text-dark); }
 
 /* Game Over Screen */
-.game-over { display: flex; flex-direction: column; justify-content: center; align-items: center; min-height: 100vh; padding: 20px; box-sizing: border-box; text-align: center; }
+.game-over { display: flex; flex-direction: column; justify-content: center; align-items: center; min-height: 100vh; min-height: 100dvh; padding: 20px; box-sizing: border-box; text-align: center; }
 .game-over h2 { color: var(--gold); margin-bottom: 20px; }
 #gameOverWinner { color: var(--gold); font-size: 24px; margin-bottom: 30px; }
 .game-over .buttons { display: flex; flex-direction: column; gap: 12px; align-items: center; }
@@ -501,6 +577,29 @@
 }
 .draw-pile-panel.inactive { opacity: 0.45; cursor: not-allowed; animation: none; }
 .draw-pile-panel.inactive:hover { border-color: var(--border); background: var(--bg-panel); color: var(--text-light); transform: none; }
+
+/* Small screens: scale cards and spacing so the game fits the device screen */
+@media (max-width: 600px), (max-height: 700px) {
+  .table-area { height: clamp(104px, 20vh, 140px); gap: 16px; }
+  .top-card-panel, .draw-pile-panel { width: 60px; height: 90px; }
+  .next-btn { width: 64px; height: 40px; font-size: 14px; }
+  .card { width: 60px; height: 90px; font-size: 15px; }
+  .wild-dots { grid-template-columns: repeat(2, 18px); grid-template-rows: repeat(2, 18px); gap: 3px; }
+  .wild-dot { width: 18px; height: 18px; }
+  .wild-label { font-size: 12px; }
+  .hand-panel { padding: 8px 10px; gap: 6px; }
+  .player-area { padding: 4px; margin: 4px 0; }
+  .player { min-width: 80px; padding: 4px; font-size: 14px; }
+  .opponent-hand { max-width: 110px; }
+  .card-back { width: 18px; height: 26px; }
+  .turn-label { font-size: 16px; padding: 6px 4px; margin-bottom: 2px; }
+  .active-color-label { font-size: 14px; padding: 2px; }
+  .action-buttons { margin: 8px 0 12px; gap: 8px; }
+  .action-btn { padding: 8px 14px; font-size: 13px; }
+  .room-code { font-size: 34px; letter-spacing: 6px; padding: 8px 16px; }
+  .join-row input { width: 130px; }
+  .colour-btn { width: 60px; height: 60px; }
+}
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }

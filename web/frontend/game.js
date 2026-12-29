@@ -87,7 +87,7 @@ class UNOGame {
   init() {
     // Welcome screen buttons
     document.getElementById('btnNewGame').addEventListener('click', () => {
-      window.location.href = '/setup.html?v=4';
+      window.location.href = '/setup.html?v=5';
     });
     document.getElementById('btnHowTo').addEventListener('click', () => this.showHowToPlay());
     document.getElementById('btnExit').addEventListener('click', () => window.close());
@@ -274,7 +274,7 @@ class UNOGame {
   }
 
   showHowToPlay() {
-    this.showNotification('UNO Rules: Match by colour, number, or symbol. Wild cards choose a colour. Wild Draw Four adds 4 cards to the penalty. The next player can play another +4 to stack it, or take all the cards. Each player has 10 seconds to play. First to 0 cards wins.');
+    this.showNotification('UNO Rules: Match by colour, number, or symbol. Wild cards choose a colour. Wild Draw Four adds 4 cards to the penalty. The next player can play another +4 to stack it, or take all the cards. Each player has 20 seconds to play. First to 0 cards wins.');
   }
 
   nameFor(state, index) {
@@ -294,7 +294,7 @@ class UNOGame {
     if (this.socket) {
       try { this.socket.close(); } catch (e) { /* ignore */ }
     }
-    window.location.href = '/setup.html?v=4';
+    window.location.href = '/setup.html?v=5';
   }
 
   playAgain() {

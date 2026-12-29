@@ -2,7 +2,7 @@
 const COLORS = ['RED', 'YELLOW', 'GREEN', 'BLUE'];
 const NUMBERS = [0,1,2,3,4,5,6,7,8,9];
 // Each player has this many milliseconds to play a card.
-const TURN_TIME_MS = 10000;
+const TURN_TIME_MS = 20000;
 
 function createCard(color, type, value) {
   return { color, type, value, symbol: symbolFor(type, value, color) };
@@ -332,7 +332,7 @@ class Game {
     return count;
   }
 
-  // Start the 10 second clock for the current player. If it runs out,
+  // Start the 20 second clock for the current player. If it runs out,
   // the player draws one card and the turn passes to the next player.
   beginTurn() {
     this.clearTurnTimer();
