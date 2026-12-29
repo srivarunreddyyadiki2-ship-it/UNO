@@ -1087,17 +1087,38 @@ body.app-body {
   gap: 10px;
   padding: 4px 2px 10px;
   overflow-x: auto;
-  overflow-y: hidden;
+  overflow-y: visible;
   scroll-snap-type: x proximity;
   align-items: flex-end;
+  justify-content: center;
   min-height: calc(var(--card-h) + 18px);
   scrollbar-width: thin;
   scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
 }
 
+.hand-panel.centered {
+  justify-content: center;
+  overflow-x: hidden;
+}
+
+.hand-panel.scrollable {
+  justify-content: flex-start;
+  overflow-x: auto;
+}
+
 .hand-panel .card {
   flex: 0 0 auto;
   scroll-snap-align: center;
+  opacity: 1;
+  filter: none;
+}
+
+.hand-panel .card:hover {
+  z-index: 5;
+}
+
+.hand-panel .card.picked {
+  z-index: 100;
 }
 
 .action-buttons {
@@ -1434,8 +1455,8 @@ body.app-body {
 .card:hover { transform: translateY(-8px) scale(1.06); box-shadow: 0 14px 28px rgba(0, 0, 0, 0.5); z-index: 2; }
 .card:active { transform: translateY(-2px) scale(0.94); }
 .card.picked { transform: translateY(-20px) scale(1.12) rotate(-4deg); z-index: 3; }
-.card.inactive-card { opacity: 0.5; cursor: not-allowed; filter: grayscale(0.25); }
-.card.inactive-card:hover { transform: none; box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45); }
+.card.inactive-card { cursor: default; opacity: 1; filter: none; }
+.card.inactive-card:hover { transform: translateY(-8px) scale(1.06); box-shadow: 0 14px 28px rgba(0, 0, 0, 0.5); }
 .card.can-play { border-color: var(--gold); box-shadow: 0 0 0 2px rgba(255, 215, 106, 0.3), 0 6px 16px rgba(0, 0, 0, 0.45); }
 .card.can-play::after {
   content: '';
