@@ -71,6 +71,15 @@ function isPlayable(card, activeColor, topDiscard) {
   return false;
 }
 
+// Wild Draw Four is legal only when the hand has no card of the active colour.
+function isPlayableForHand(card, activeColor, topDiscard, hand) {
+  if (!isPlayable(card, activeColor, topDiscard)) return false;
+  if (card.type === 'WILD_DRAW_FOUR') {
+    return !(hand || []).some((c) => c.color === activeColor);
+  }
+  return true;
+}
+
 function nextPlayerIndex(current, direction, count) {
   const step = direction === 'CW' ? 1 : -1;
   let result = current + step;
@@ -101,6 +110,8 @@ class Game {
     this.winner = null;
     this.moveCount = 0;
     this.startTime = Date.now();
+    this.challenge = null; // { playerIndex, targetIndex, legal }
+    this.challengeTimer = null;
     for (const p of this.players) {
       if (typeof p.connected !== 'boolean') p.connected = true;
     }
@@ -145,7 +156,7 @@ class Game {
     const player = this.players[this.currentPlayerIndex];
     if (handIndex < 0 || handIndex >= player.hand.length) return false;
     const card = player.hand[handIndex];
-    return isPlayable(card, this.activeColor, this.getTopDiscard());
+    return isPlayableForHand(card, this.activeColor, this.getTopDiscard(), player.hand);
   }
 
   playCard(handIndex) {
@@ -156,6 +167,9 @@ class Game {
     const card = player.hand[handIndex];
     if (!isPlayable(card, this.activeColor, this.getTopDiscard())) {
       return { error: 'This card does not match the active colour or the top card.' };
+    }
+    if (card.type === 'WILD_DRAW_FOUR' && player.hand.some((c) => c.color === this.activeColor)) {
+      return { error: 'You can only play Wild Draw Four when you have no card of the active colour.' };
     }
 
     // Move card to discard
@@ -269,6 +283,11 @@ class Game {
       this.pendingNextIndex = -1;
       this.advanceToConnected(playerIdx);
     }
+    if (this.status === 'AWAITING_CHALLENGE' && this.challenge && this.challenge.targetIndex === playerIdx) {
+      // The next player left. Treat it as accepting the draw of 4 cards.
+      this.acceptWdf(playerIdx, true);
+      return;
+    }
     // During AWAITING_UNO the existing timer resolves the turn.
   }
 
@@ -276,25 +295,114 @@ class Game {
     if (this.status !== 'AWAITING_COLOUR' || !this.pendingWild) {
       return { error: 'No colour choice pending.' };
     }
+    if (!COLORS.includes(colour)) {
+      return { error: 'Invalid colour.' };
+    }
     const card = this.pendingWild;
+    const player = this.players[this.currentPlayerIndex];
+    const playedIdx = this.currentPlayerIndex;
+    const count = this.players.length;
+    const prevColour = this.activeColor;
+    const hadMatchingColour = player.hand.some((c) => c.color === prevColour);
+
     card.color = colour;
     this.activeColor = colour;
-    const player = this.players[this.currentPlayerIndex];
-    const count = this.players.length;
+    this.pendingWild = null;
 
     if (card.type === 'WILD_DRAW_FOUR') {
-      const next = nextPlayerIndex(this.currentPlayerIndex, this.direction, count);
-      for (let i = 0; i < 4; i++) {
-        this.players[next].hand.push(this.drawCard(next));
-      }
-      this.pendingNextIndex = nextPlayerIndex(this.currentPlayerIndex, this.direction, count);
-    } else {
-      this.pendingNextIndex = nextPlayerIndex(this.currentPlayerIndex, this.direction, count);
+      // The next player decides: accept the +4, or challenge the play.
+      const target = nextPlayerIndex(playedIdx, this.direction, count);
+      const afterTarget = nextPlayerIndex(target, this.direction, count);
+      this.challenge = {
+        playerIndex: playedIdx,
+        targetIndex: target,
+        legal: !hadMatchingColour
+      };
+      this.pendingNextIndex = afterTarget;
+      this.status = 'AWAITING_CHALLENGE';
+      this.startChallengeTimer();
+      return { success: true, card, colour, awaitingChallenge: true };
     }
 
-    this.pendingWild = null;
+    this.pendingNextIndex = nextPlayerIndex(playedIdx, this.direction, count);
     this.finishTurn(player);
     return { success: true, card, colour };
+  }
+
+  // The next player accepts the Wild Draw Four: draw 4 cards and lose the turn.
+  acceptWdf(playerIndex, auto = false) {
+    if (this.status !== 'AWAITING_CHALLENGE' || !this.challenge) {
+      return { error: 'No Wild Draw Four challenge is pending.' };
+    }
+    if (playerIndex !== this.challenge.targetIndex) {
+      return { error: 'Only the next player can accept the Wild Draw Four.' };
+    }
+    this.clearChallengeTimer();
+    const player = this.players[this.currentPlayerIndex];
+    for (let i = 0; i < 4; i++) {
+      this.players[playerIndex].hand.push(this.drawCard(playerIndex));
+    }
+    this.challenge = null;
+    this.finishTurn(player);
+    return { success: true, accepted: true, playerIndex, auto, drawCount: 4 };
+  }
+
+  // The next player challenges the Wild Draw Four.
+  // Success: the player who played it draws 4 cards, and the challenger plays again.
+  // Failure: the challenger draws 6 cards and loses the turn.
+  challengeWdf(playerIndex) {
+    if (this.status !== 'AWAITING_CHALLENGE' || !this.challenge) {
+      return { error: 'No Wild Draw Four challenge is pending.' };
+    }
+    if (playerIndex !== this.challenge.targetIndex) {
+      return { error: 'Only the next player can challenge the Wild Draw Four.' };
+    }
+    this.clearChallengeTimer();
+    const ch = this.challenge;
+    const challenger = this.players[playerIndex];
+    const wdfPlayer = this.players[ch.playerIndex];
+    this.challenge = null;
+
+    if (!ch.legal) {
+      // Successful challenge: the Wild Draw Four player draws 4 cards.
+      for (let i = 0; i < 4; i++) wdfPlayer.hand.push(this.drawCard(ch.playerIndex));
+      // The challenger continues their turn.
+      this.currentPlayerIndex = ch.targetIndex;
+      this.pendingNextIndex = -1;
+      this.hasDrawn = false;
+      this.status = 'IN_PROGRESS';
+      return {
+        success: true, challengeSuccess: true, playerIndex,
+        drawCount: 4, wdfPlayerIndex: ch.playerIndex
+      };
+    }
+
+    // Unsuccessful challenge: the challenger draws 6 cards and loses the turn.
+    for (let i = 0; i < 6; i++) challenger.hand.push(this.drawCard(playerIndex));
+    this.finishTurn(wdfPlayer);
+    return { success: true, challengeSuccess: false, playerIndex, drawCount: 6 };
+  }
+
+  startChallengeTimer() {
+    this.clearChallengeTimer();
+    const pending = this.challenge;
+    this.challengeTimer = setTimeout(() => {
+      this.challengeTimer = null;
+      if (this.status !== 'AWAITING_CHALLENGE' || this.challenge !== pending) return;
+      const result = this.acceptWdf(pending.targetIndex, true);
+      if (!result.error && this.onUpdate) {
+        this.onUpdate({
+          type: 'wdf_accepted', playerIndex: pending.targetIndex, auto: true, drawCount: 4
+        });
+      }
+    }, 15000);
+  }
+
+  clearChallengeTimer() {
+    if (this.challengeTimer) {
+      clearTimeout(this.challengeTimer);
+      this.challengeTimer = null;
+    }
   }
 
   drawCardForCurrent() {
@@ -304,16 +412,18 @@ class Game {
     const drawn = this.drawCard(this.currentPlayerIndex);
     player.hand.push(drawn);
 
-    const playable = isPlayable(drawn, this.activeColor, this.getTopDiscard());
+    const top = this.getTopDiscard();
+    const playable = isPlayableForHand(drawn, this.activeColor, top, player.hand);
     // Check all cards in the hand, not only the drawn card.
-    const canPlayAny = player.hand.some((c) => isPlayable(c, this.activeColor, this.getTopDiscard()));
+    const canPlayAny = player.hand.some((c) => isPlayableForHand(c, this.activeColor, top, player.hand));
     if (canPlayAny) {
       // The player may play any playable card or press Next to keep them.
       // The turn stays with this player until then.
       this.hasDrawn = true;
     } else {
       // No card in the hand can be played, so the turn passes at once.
-      this.currentPlayerIndex = nextPlayerIndex(this.currentPlayerIndex, this.direction, this.players.length);
+      this.pendingNextIndex = nextPlayerIndex(this.currentPlayerIndex, this.direction, this.players.length);
+      this.applyPendingAdvance();
     }
     return { drawn, playable, canPlayAny };
   }
@@ -321,7 +431,7 @@ class Game {
   playDrawnCard() {
     const player = this.players[this.currentPlayerIndex];
     const drawn = player.hand[player.hand.length - 1];
-    if (!isPlayable(drawn, this.activeColor, this.getTopDiscard())) {
+    if (!isPlayableForHand(drawn, this.activeColor, this.getTopDiscard(), player.hand)) {
       return { error: 'That card is not playable.' };
     }
     // Play the last card in hand
@@ -332,7 +442,8 @@ class Game {
   keepDrawnCard() {
     if (!this.hasDrawn) return { error: 'Draw a card first.' };
     this.hasDrawn = false;
-    this.currentPlayerIndex = nextPlayerIndex(this.currentPlayerIndex, this.direction, this.players.length);
+    this.pendingNextIndex = nextPlayerIndex(this.currentPlayerIndex, this.direction, this.players.length);
+    this.applyPendingAdvance();
     return { success: true };
   }
 
@@ -405,6 +516,8 @@ class Game {
       status: this.status,
       hasDrawn: this.hasDrawn,
       unoPendingIndex: (this.unoPendingIndex >= 0 && !this.unoDeclared.has(this.unoPendingIndex)) ? this.unoPendingIndex : -1,
+      challengePlayerIndex: (this.status === 'AWAITING_CHALLENGE' && this.challenge) ? this.challenge.playerIndex : -1,
+      challengeTargetIndex: (this.status === 'AWAITING_CHALLENGE' && this.challenge) ? this.challenge.targetIndex : -1,
       winner: this.winner
     };
   }
@@ -423,4 +536,4 @@ class Game {
   }
 }
 
-module.exports = { Game, createDeck, isPlayable, isWild, COLORS };
+module.exports = { Game, createDeck, isPlayable, isPlayableForHand, isWild, COLORS };
