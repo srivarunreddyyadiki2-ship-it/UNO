@@ -75,7 +75,6 @@ class UNOGame {
     this.colourPicker = document.getElementById('colourPicker');
     this.colourButtons = document.querySelectorAll('.colour-btn');
     this.challengePicker = document.getElementById('challengePicker');
-    this.challengeText = document.getElementById('challengeText');
     this.btnAcceptWdf = document.getElementById('btnAcceptWdf');
     this.btnChallengeWdf = document.getElementById('btnChallengeWdf');
     this.shuffleOverlay = document.getElementById('shuffleOverlay');
@@ -200,27 +199,10 @@ class UNOGame {
       case 'colour_chosen':
         this.renderState(msg.state);
         break;
-      case 'wdf_accepted': {
+      case 'wdf_accepted':
+      case 'wdf_challenged':
         this.renderState(msg.state);
-        const name = this.nameFor(msg.state, msg.playerIndex);
-        if (msg.auto) {
-          this.showNotification(`${name} did not answer the +4 and draws 4 cards.`);
-        } else {
-          this.showNotification(`${name} accepts the +4 and draws 4 cards.`);
-        }
         break;
-      }
-      case 'wdf_challenged': {
-        this.renderState(msg.state);
-        const challenger = this.nameFor(msg.state, msg.playerIndex);
-        if (msg.challengeSuccess) {
-          const wdfName = this.nameFor(msg.state, msg.wdfPlayerIndex);
-          this.showNotification(`Challenge successful. ${wdfName} draws 4 cards. ${challenger} plays again.`);
-        } else {
-          this.showNotification(`Challenge failed. ${challenger} draws 6 cards.`);
-        }
-        break;
-      }
       case 'drawn_played':
       case 'drawn_kept':
       case 'uno_caught':
@@ -234,7 +216,6 @@ class UNOGame {
         }
         break;
       case 'uno_penalty':
-        this.showNotification(`${msg.playerName} did not say UNO and draws 2 cards.`);
         this.renderState(msg.state);
         break;
       case 'player_left':
@@ -367,9 +348,6 @@ class UNOGame {
 
     const showChallenge = state.status === 'AWAITING_CHALLENGE' && state.challengeTargetIndex === yourIndex;
     this.challengePicker.classList.toggle('active', showChallenge);
-    if (showChallenge && this.challengeText) {
-      this.challengeText.textContent = 'Accept and draw 4 cards, or challenge. If the challenge fails, you draw 6 cards.';
-    }
 
     const canAct = state.status === 'IN_PROGRESS' && myTurn;
     this.drawPilePanel.classList.toggle('inactive', !canAct);
@@ -487,18 +465,6 @@ class UNOGame {
     }
     if (state.status === 'AWAITING_COLOUR' && current) {
       label += state.currentPlayerIndex === yourIndex ? ' - choose a colour' : ` - ${current.name} is choosing a colour`;
-    }
-    if (state.status === 'AWAITING_CHALLENGE' && state.players[state.challengeTargetIndex]) {
-      const target = state.players[state.challengeTargetIndex];
-      label += state.challengeTargetIndex === yourIndex
-        ? ' - accept the +4 or challenge'
-        : ` - waiting for ${target.name} to answer the +4`;
-    }
-    if (state.status === 'AWAITING_UNO' && state.unoPendingIndex >= 0 && state.players[state.unoPendingIndex]) {
-      const p = state.players[state.unoPendingIndex];
-      label += state.unoPendingIndex === yourIndex
-        ? ' - say UNO within 5 seconds!'
-        : ` - ${p.name} must say UNO`;
     }
     this.turnLabel.textContent = label;
     this.turnLabel.style.display = label ? '' : 'none';
