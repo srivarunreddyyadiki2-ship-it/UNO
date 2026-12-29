@@ -34,6 +34,7 @@ class PlayerSetup {
     this.roomCodeInput = document.getElementById('roomCodeInput');
     this.btnCreateRoom = document.getElementById('btnCreateRoom');
     this.btnJoinRoom = document.getElementById('btnJoinRoom');
+    this.btnPlayAI = document.getElementById('btnPlayAI');
     this.btnSetupBack = document.getElementById('btnSetupBack');
     this.init();
   }
@@ -46,6 +47,7 @@ class PlayerSetup {
     });
     this.btnCreateRoom.addEventListener('click', () => this.createRoom());
     this.btnJoinRoom.addEventListener('click', () => this.joinRoom());
+    this.btnPlayAI.addEventListener('click', () => this.playAI());
     this.btnSetupBack.addEventListener('click', () => {
       window.location.href = '/index.html';
     });
@@ -61,6 +63,7 @@ class PlayerSetup {
     const hasCode = this.roomCodeInput.value.trim().length >= 4;
     this.btnCreateRoom.disabled = !hasName;
     this.btnJoinRoom.disabled = !(hasName && hasCode);
+    this.btnPlayAI.disabled = !hasName;
   }
 
   createRoom() {
@@ -70,6 +73,15 @@ class PlayerSetup {
       return;
     }
     window.location.href = `/index.html?mode=create&name=${encodeURIComponent(name)}`;
+  }
+
+  playAI() {
+    const name = this.getName();
+    if (!name) {
+      showNotification('Enter your name first.');
+      return;
+    }
+    window.location.href = `/index.html?mode=ai&name=${encodeURIComponent(name)}`;
   }
 
   joinRoom() {

@@ -87,7 +87,7 @@ class UNOGame {
   init() {
     // Welcome screen buttons
     document.getElementById('btnNewGame').addEventListener('click', () => {
-      window.location.href = '/setup.html?v=3';
+      window.location.href = '/setup.html?v=4';
     });
     document.getElementById('btnHowTo').addEventListener('click', () => this.showHowToPlay());
     document.getElementById('btnExit').addEventListener('click', () => window.close());
@@ -113,7 +113,7 @@ class UNOGame {
     // Read the mode: create a room or join one with a code.
     const params = new URLSearchParams(window.location.search);
     const mode = params.get('mode');
-    if (mode === 'create' || mode === 'join') {
+    if (mode === 'create' || mode === 'join' || mode === 'ai') {
       this.mode = mode;
       this.playerName = (params.get('name') || '').trim().slice(0, 20) || 'Player';
       this.roomCode = (params.get('room') || '').trim().toUpperCase();
@@ -134,6 +134,8 @@ class UNOGame {
       opened = true;
       if (this.mode === 'create') {
         this.send({ type: 'create_room', playerName: this.playerName });
+      } else if (this.mode === 'ai') {
+        this.send({ type: 'create_ai_room', playerName: this.playerName });
       } else {
         this.send({ type: 'join_room', roomCode: this.roomCode, playerName: this.playerName });
       }
@@ -186,6 +188,9 @@ class UNOGame {
         this.gameOverShown = false;
         this.showGameScreen();
         this.startShuffleThenGame(msg.state);
+        break;
+      case 'ai_move':
+        this.renderState(msg.state);
         break;
       case 'card_played':
         this.updateAfterCardPlay(msg.state);
@@ -289,7 +294,7 @@ class UNOGame {
     if (this.socket) {
       try { this.socket.close(); } catch (e) { /* ignore */ }
     }
-    window.location.href = '/setup.html?v=3';
+    window.location.href = '/setup.html?v=4';
   }
 
   playAgain() {

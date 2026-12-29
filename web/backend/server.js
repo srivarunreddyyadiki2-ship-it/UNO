@@ -5,6 +5,7 @@ const WebSocket = require('ws');
 const cors = require('cors');
 const db = require('./db');
 const { Game, COLORS } = require('./gameLogic');
+const { decideAction } = require('./ai');
 
 const app = express();
 const server = http.createServer(app);
@@ -64,9 +65,62 @@ app.post('/api/games/:roomCode/join', (req, res) => {
 });
 
 // Online rooms.
-// room = { code, hostWs, players: [{ name, ws }], clients: Map<ws, playerIndex>, game }
+// room = { code, hostWs, players: [{ name, ws, isBot? }], clients: Map<ws, playerIndex>, game, isAI?, aiTimer? }
 // Player index is the seat in room.players and is stable while a game runs.
 const rooms = new Map();
+
+// The AI sits at seat 1 in a 1 vs 1 game.
+const AI_INDEX = 1;
+
+function isAITurn(room) {
+  if (!room || !room.isAI || !room.game) return false;
+  const g = room.game;
+  if (g.status === 'IN_PROGRESS') return g.currentPlayerIndex === AI_INDEX;
+  if (g.status === 'AWAITING_COLOUR') return g.currentPlayerIndex === AI_INDEX;
+  if (g.status === 'AWAITING_UNO') return g.unoPendingIndex === AI_INDEX;
+  return false;
+}
+
+// Plan the next AI move after a short pause, so the human can see the turn change.
+function scheduleAI(room) {
+  if (room.aiTimer || !isAITurn(room)) return;
+  const delay = room.game.status === 'AWAITING_UNO' ? 1800 : 1100;
+  room.aiTimer = setTimeout(() => {
+    room.aiTimer = null;
+    if (!rooms.has(room.code) || !isAITurn(room)) return;
+    runAIMove(room);
+  }, delay);
+}
+
+function clearAITimer(room) {
+  if (room.aiTimer) {
+    clearTimeout(room.aiTimer);
+    room.aiTimer = null;
+  }
+}
+
+function runAIMove(room) {
+  const game = room.game;
+  const action = decideAction(game, AI_INDEX);
+  if (!action) return;
+  let result;
+  let msgType = 'ai_move';
+  if (action.type === 'declare_uno') {
+    result = game.declareUno(AI_INDEX);
+  } else if (action.type === 'choose_colour') {
+    result = game.chooseColour(action.colour);
+  } else if (action.type === 'play_card') {
+    result = game.playCard(action.handIndex);
+  } else if (action.type === 'draw_card') {
+    result = game.drawCardForCurrent();
+  } else if (action.type === 'keep_drawn') {
+    result = game.keepDrawnCard();
+  } else {
+    return;
+  }
+  if (result && result.error) return;
+  broadcastState(room, { type: msgType });
+}
 
 function newRoomCode() {
   let code;
@@ -127,10 +181,12 @@ function broadcastState(room, extra = {}) {
     if (ws.readyState !== WebSocket.OPEN) continue;
     ws.send(JSON.stringify({
       ...extra,
+      roomCode: room.code,
       isHost: ws === room.hostWs,
       state: room.game.getGameStateFor(index)
     }));
   }
+  scheduleAI(room);
 }
 
 wss.on('connection', (ws, req) => {
@@ -171,7 +227,10 @@ function handleDisconnect(ws) {
         playerIndex: index,
         playerName: player ? player.name : ''
       });
-      if (room.clients.size === 0) rooms.delete(code);
+      if (room.clients.size === 0) {
+        clearAITimer(room);
+        rooms.delete(code);
+      }
     } else {
       // In the lobby: remove the player and fix seat indexes.
       room.players = room.players.filter((p) => p.ws);
@@ -205,6 +264,31 @@ function handleWsMessage(ws, msg) {
       rooms.set(roomCode, room);
       send(ws, { type: 'room_created', roomCode });
       broadcastLobby(room);
+      break;
+    }
+    case 'create_ai_room': {
+      // 1 vs 1 game: the human player against the computer. No lobby is shown.
+      const name = cleanName(msg.playerName, 'Player');
+      const code = newRoomCode();
+      const room = {
+        code,
+        hostWs: ws,
+        players: [
+          { name, ws },
+          { name: 'AI', ws: null, isBot: true }
+        ],
+        clients: new Map([[ws, 0]]),
+        game: null,
+        isAI: true,
+        aiTimer: null
+      };
+      rooms.set(code, room);
+      const players = [
+        { id: 0, name, hand: [], connected: true },
+        { id: 1, name: 'AI', hand: [], connected: true }
+      ];
+      room.game = new Game(players, (update) => broadcastState(room, update));
+      broadcastState(room, { type: 'game_started' });
       break;
     }
     case 'join_room': {
@@ -247,13 +331,17 @@ function handleWsMessage(ws, msg) {
         sendError(ws, 'The game is already running.');
         return;
       }
-      const active = room.players.filter((p) => p.ws);
+      // In an AI room the computer player stays at seat 1. Other rooms keep connected players only.
+      const active = room.isAI
+        ? room.players.slice(0, 2)
+        : room.players.filter((p) => p.ws);
       if (active.length < 2) {
         sendError(ws, 'Need at least 2 players.');
         return;
       }
+      clearAITimer(room);
       room.players = active;
-      room.clients = new Map(active.map((p, i) => [p.ws, i]));
+      room.clients = new Map(active.map((p, i) => [p.ws, i]).filter(([sock]) => sock));
       const players = active.map((p, i) => ({ id: i, name: p.name, hand: [], connected: true }));
       const game = new Game(players, (update) => broadcastState(room, update));
       room.game = game;

@@ -4,12 +4,12 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>UNO - Play Online</title>
-  <link rel="stylesheet" href="/style.css?v=3">
+  <link rel="stylesheet" href="/style.css?v=4">
 </head>
 <body>
   <div class="container setup-page">
-    <h2>Play Online</h2>
-    <p class="setup-hint">Each player uses their own device on the same network.</p>
+    <h2>New Game</h2>
+    <p class="setup-hint">Play with friends on the same network, or play a 1 vs 1 game against the computer.</p>
     <div class="name-inputs">
       <input id="playerNameInput" type="text" maxlength="20" placeholder="Your name" autocomplete="off">
     </div>
@@ -19,12 +19,13 @@
         <input id="roomCodeInput" type="text" maxlength="6" placeholder="Room code" autocomplete="off">
         <button id="btnJoinRoom" class="btn-secondary" disabled>Join Room</button>
       </div>
+      <button id="btnPlayAI" class="btn-secondary" disabled>Play vs AI (1 vs 1)</button>
     </div>
     <div class="buttons">
       <button id="btnSetupBack" class="btn-secondary">Back</button>
     </div>
   </div>
 
-  <script src="/setup.js?v=3"></script>
+  <script src="/setup.js?v=4"></script>
 </body>
 </html>
