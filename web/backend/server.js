@@ -354,38 +354,6 @@ function handleWsMessage(ws, msg) {
       broadcastState(room, { type: 'drawn_kept' });
       break;
     }
-    case 'accept_wdf': {
-      const ctx = getContext(ws, msg.roomCode);
-      if (!ctx) return;
-      const { room, playerIndex } = ctx;
-      if (!room.game) return;
-      const result = room.game.acceptWdf(playerIndex);
-      if (result.error) {
-        sendError(ws, result.error);
-        return;
-      }
-      broadcastState(room, { type: 'wdf_accepted', playerIndex, auto: false, drawCount: result.drawCount });
-      break;
-    }
-    case 'challenge_wdf': {
-      const ctx = getContext(ws, msg.roomCode);
-      if (!ctx) return;
-      const { room, playerIndex } = ctx;
-      if (!room.game) return;
-      const result = room.game.challengeWdf(playerIndex);
-      if (result.error) {
-        sendError(ws, result.error);
-        return;
-      }
-      broadcastState(room, {
-        type: 'wdf_challenged',
-        playerIndex,
-        challengeSuccess: result.challengeSuccess,
-        drawCount: result.drawCount,
-        wdfPlayerIndex: result.wdfPlayerIndex
-      });
-      break;
-    }
     case 'declare_uno': {
       const ctx = getContext(ws, msg.roomCode);
       if (!ctx) return;

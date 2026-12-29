@@ -74,13 +74,12 @@ class UNOGame {
     this.rematchHint = document.getElementById('rematchHint');
     this.colourPicker = document.getElementById('colourPicker');
     this.colourButtons = document.querySelectorAll('.colour-btn');
-    this.challengePicker = document.getElementById('challengePicker');
-    this.btnAcceptWdf = document.getElementById('btnAcceptWdf');
-    this.btnChallengeWdf = document.getElementById('btnChallengeWdf');
     this.shuffleOverlay = document.getElementById('shuffleOverlay');
     this.confettiLayer = document.getElementById('confettiLayer');
     this.dealNextRender = false;
     this.lastTopCardKey = '';
+    this.turnInterval = null;
+    this.turnEndsAt = 0;
 
     this.init();
   }
@@ -110,8 +109,6 @@ class UNOGame {
     this.colourButtons.forEach((btn) => {
       btn.addEventListener('click', () => this.chooseColour(btn.dataset.colour));
     });
-    this.btnAcceptWdf.addEventListener('click', () => this.acceptWdf());
-    this.btnChallengeWdf.addEventListener('click', () => this.challengeWdf());
 
     // Read the mode: create a room or join one with a code.
     const params = new URLSearchParams(window.location.search);
@@ -199,8 +196,7 @@ class UNOGame {
       case 'colour_chosen':
         this.renderState(msg.state);
         break;
-      case 'wdf_accepted':
-      case 'wdf_challenged':
+      case 'turn_timeout':
         this.renderState(msg.state);
         break;
       case 'drawn_played':
@@ -273,7 +269,7 @@ class UNOGame {
   }
 
   showHowToPlay() {
-    this.showNotification('UNO Rules: Match by colour, number, or symbol. Wild cards choose a colour. Wild Draw Four needs no card of the active colour. The next player can accept it or challenge it. First to 0 cards wins.');
+    this.showNotification('UNO Rules: Match by colour, number, or symbol. Wild cards choose a colour. Wild Draw Four lets you pick the colour, and the next player draws 4 cards and loses the turn. Each player has 10 seconds to play. First to 0 cards wins.');
   }
 
   nameFor(state, index) {
@@ -335,7 +331,7 @@ class UNOGame {
     const myTurn = state.currentPlayerIndex === yourIndex;
 
     this.renderPlayers(state);
-    this.updateTurnAndColor(state);
+    this.startTurnCountdown(state);
     this.renderTopCard(state.topDiscard);
     this.renderHand(state);
 
@@ -345,9 +341,6 @@ class UNOGame {
 
     const showColour = state.status === 'AWAITING_COLOUR' && myTurn;
     this.colourPicker.classList.toggle('active', showColour);
-
-    const showChallenge = state.status === 'AWAITING_CHALLENGE' && state.challengeTargetIndex === yourIndex;
-    this.challengePicker.classList.toggle('active', showChallenge);
 
     const canAct = state.status === 'IN_PROGRESS' && myTurn;
     this.drawPilePanel.classList.toggle('inactive', !canAct);
@@ -456,15 +449,33 @@ class UNOGame {
     this.send({ type: 'choose_colour', colour });
   }
 
-  updateTurnAndColor(state) {
+  startTurnCountdown(state) {
+    if (this.turnInterval) {
+      clearInterval(this.turnInterval);
+      this.turnInterval = null;
+    }
+    this.turnEndsAt = (state.status === 'IN_PROGRESS' && state.turnSecondsLeft > 0)
+      ? Date.now() + state.turnSecondsLeft * 1000
+      : 0;
+    this.updateTurnAndColor();
+    if (this.turnEndsAt) {
+      this.turnInterval = setInterval(() => this.updateTurnAndColor(), 250);
+    }
+  }
+
+  updateTurnAndColor() {
+    const state = this.state;
+    if (!state) return;
     const yourIndex = state.yourIndex;
     const current = state.players[state.currentPlayerIndex];
     let label = '';
     if (state.status === 'ROUND_OVER') {
       label = state.winner ? `${state.winner.name} wins!` : 'Game over';
-    }
-    if (state.status === 'AWAITING_COLOUR' && current) {
-      label += state.currentPlayerIndex === yourIndex ? ' - choose a colour' : ` - ${current.name} is choosing a colour`;
+    } else if (state.status === 'IN_PROGRESS' && current) {
+      const secs = this.turnEndsAt ? Math.max(0, Math.ceil((this.turnEndsAt - Date.now()) / 1000)) : 0;
+      label = `${current.name}${state.currentPlayerIndex === yourIndex ? ' (you)' : ''} - ${secs}s`;
+    } else if (state.status === 'AWAITING_COLOUR' && current) {
+      label = state.currentPlayerIndex === yourIndex ? ' - choose a colour' : ` - ${current.name} is choosing a colour`;
     }
     this.turnLabel.textContent = label;
     this.turnLabel.style.display = label ? '' : 'none';
@@ -555,20 +566,6 @@ class UNOGame {
     if (!this.state || this.state.status !== 'IN_PROGRESS' || !this.state.hasDrawn) return;
     if (this.state.currentPlayerIndex !== this.state.yourIndex) return;
     this.send({ type: 'keep_drawn' });
-  }
-
-  acceptWdf() {
-    if (!this.state || this.state.status !== 'AWAITING_CHALLENGE') return;
-    if (this.state.challengeTargetIndex !== this.state.yourIndex) return;
-    this.challengePicker.classList.remove('active');
-    this.send({ type: 'accept_wdf' });
-  }
-
-  challengeWdf() {
-    if (!this.state || this.state.status !== 'AWAITING_CHALLENGE') return;
-    if (this.state.challengeTargetIndex !== this.state.yourIndex) return;
-    this.challengePicker.classList.remove('active');
-    this.send({ type: 'challenge_wdf' });
   }
 
   declareUno() {

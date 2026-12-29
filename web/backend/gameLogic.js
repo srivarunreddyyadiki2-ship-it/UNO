@@ -1,6 +1,8 @@
 // UNO Card Definitions
 const COLORS = ['RED', 'YELLOW', 'GREEN', 'BLUE'];
 const NUMBERS = [0,1,2,3,4,5,6,7,8,9];
+// Each player has this many milliseconds to play a card.
+const TURN_TIME_MS = 10000;
 
 function createCard(color, type, value) {
   return { color, type, value, symbol: symbolFor(type, value, color) };
@@ -71,13 +73,9 @@ function isPlayable(card, activeColor, topDiscard) {
   return false;
 }
 
-// Wild Draw Four is legal only when the hand has no card of the active colour.
+// Wild Draw Four can be played at any time, even when the hand has a card of the active colour.
 function isPlayableForHand(card, activeColor, topDiscard, hand) {
-  if (!isPlayable(card, activeColor, topDiscard)) return false;
-  if (card.type === 'WILD_DRAW_FOUR') {
-    return !(hand || []).some((c) => c.color === activeColor);
-  }
-  return true;
+  return isPlayable(card, activeColor, topDiscard);
 }
 
 function nextPlayerIndex(current, direction, count) {
@@ -110,12 +108,13 @@ class Game {
     this.winner = null;
     this.moveCount = 0;
     this.startTime = Date.now();
-    this.challenge = null; // { playerIndex, targetIndex, legal }
-    this.challengeTimer = null;
+    this.turnTimer = null;
+    this.turnDeadline = 0;
     for (const p of this.players) {
       if (typeof p.connected !== 'boolean') p.connected = true;
     }
     this.init();
+    this.beginTurn();
   }
 
   init() {
@@ -168,10 +167,6 @@ class Game {
     if (!isPlayable(card, this.activeColor, this.getTopDiscard())) {
       return { error: 'This card does not match the active colour or the top card.' };
     }
-    if (card.type === 'WILD_DRAW_FOUR' && player.hand.some((c) => c.color === this.activeColor)) {
-      return { error: 'You can only play Wild Draw Four when you have no card of the active colour.' };
-    }
-
     // Move card to discard
     player.hand.splice(handIndex, 1);
     this.discardPile.push(card);
@@ -181,6 +176,7 @@ class Game {
     // Check win
     if (player.hand.length === 0) {
       this.clearUnoTimer();
+      this.clearTurnTimer();
       this.winner = player;
       this.status = 'ROUND_OVER';
       return { win: player, card };
@@ -195,6 +191,7 @@ class Game {
     if (isWild(card)) {
       this.pendingWild = card;
       this.status = 'AWAITING_COLOUR';
+      this.clearTurnTimer();
       return { awaitingColour: true, card, player };
     }
 
@@ -235,6 +232,7 @@ class Game {
   finishTurn(player) {
     const playedIdx = this.players.indexOf(player);
     if (player.hand.length === 1) {
+      this.clearTurnTimer();
       this.unoPendingIndex = playedIdx;
       this.unoDeclared.delete(playedIdx);
       this.status = 'AWAITING_UNO';
@@ -243,6 +241,7 @@ class Game {
     }
     this.applyPendingAdvance();
     this.status = 'IN_PROGRESS';
+    this.beginTurn();
   }
 
   applyPendingAdvance() {
@@ -282,11 +281,7 @@ class Game {
       this.hasDrawn = false;
       this.pendingNextIndex = -1;
       this.advanceToConnected(playerIdx);
-    }
-    if (this.status === 'AWAITING_CHALLENGE' && this.challenge && this.challenge.targetIndex === playerIdx) {
-      // The next player left. Treat it as accepting the draw of 4 cards.
-      this.acceptWdf(playerIdx, true);
-      return;
+      this.beginTurn();
     }
     // During AWAITING_UNO the existing timer resolves the turn.
   }
@@ -302,26 +297,17 @@ class Game {
     const player = this.players[this.currentPlayerIndex];
     const playedIdx = this.currentPlayerIndex;
     const count = this.players.length;
-    const prevColour = this.activeColor;
-    const hadMatchingColour = player.hand.some((c) => c.color === prevColour);
-
     card.color = colour;
     this.activeColor = colour;
     this.pendingWild = null;
 
     if (card.type === 'WILD_DRAW_FOUR') {
-      // The next player decides: accept the +4, or challenge the play.
+      // The next player draws 4 cards and loses the turn. No prompt, no message.
       const target = nextPlayerIndex(playedIdx, this.direction, count);
-      const afterTarget = nextPlayerIndex(target, this.direction, count);
-      this.challenge = {
-        playerIndex: playedIdx,
-        targetIndex: target,
-        legal: !hadMatchingColour
-      };
-      this.pendingNextIndex = afterTarget;
-      this.status = 'AWAITING_CHALLENGE';
-      this.startChallengeTimer();
-      return { success: true, card, colour, awaitingChallenge: true };
+      for (let i = 0; i < 4; i++) this.players[target].hand.push(this.drawCard(target));
+      this.pendingNextIndex = nextPlayerIndex(target, this.direction, count);
+      this.finishTurn(player);
+      return { success: true, card, colour, drawCount: 4 };
     }
 
     this.pendingNextIndex = nextPlayerIndex(playedIdx, this.direction, count);
@@ -329,80 +315,39 @@ class Game {
     return { success: true, card, colour };
   }
 
-  // The next player accepts the Wild Draw Four: draw 4 cards and lose the turn.
-  acceptWdf(playerIndex, auto = false) {
-    if (this.status !== 'AWAITING_CHALLENGE' || !this.challenge) {
-      return { error: 'No Wild Draw Four challenge is pending.' };
-    }
-    if (playerIndex !== this.challenge.targetIndex) {
-      return { error: 'Only the next player can accept the Wild Draw Four.' };
-    }
-    this.clearChallengeTimer();
-    const player = this.players[this.currentPlayerIndex];
-    for (let i = 0; i < 4; i++) {
-      this.players[playerIndex].hand.push(this.drawCard(playerIndex));
-    }
-    this.challenge = null;
-    this.finishTurn(player);
-    return { success: true, accepted: true, playerIndex, auto, drawCount: 4 };
-  }
-
-  // The next player challenges the Wild Draw Four.
-  // Success: the player who played it draws 4 cards, and the challenger plays again.
-  // Failure: the challenger draws 6 cards and loses the turn.
-  challengeWdf(playerIndex) {
-    if (this.status !== 'AWAITING_CHALLENGE' || !this.challenge) {
-      return { error: 'No Wild Draw Four challenge is pending.' };
-    }
-    if (playerIndex !== this.challenge.targetIndex) {
-      return { error: 'Only the next player can challenge the Wild Draw Four.' };
-    }
-    this.clearChallengeTimer();
-    const ch = this.challenge;
-    const challenger = this.players[playerIndex];
-    const wdfPlayer = this.players[ch.playerIndex];
-    this.challenge = null;
-
-    if (!ch.legal) {
-      // Successful challenge: the Wild Draw Four player draws 4 cards.
-      for (let i = 0; i < 4; i++) wdfPlayer.hand.push(this.drawCard(ch.playerIndex));
-      // The challenger continues their turn.
-      this.currentPlayerIndex = ch.targetIndex;
-      this.pendingNextIndex = -1;
-      this.hasDrawn = false;
-      this.status = 'IN_PROGRESS';
-      return {
-        success: true, challengeSuccess: true, playerIndex,
-        drawCount: 4, wdfPlayerIndex: ch.playerIndex
-      };
-    }
-
-    // Unsuccessful challenge: the challenger draws 6 cards and loses the turn.
-    for (let i = 0; i < 6; i++) challenger.hand.push(this.drawCard(playerIndex));
-    this.finishTurn(wdfPlayer);
-    return { success: true, challengeSuccess: false, playerIndex, drawCount: 6 };
-  }
-
-  startChallengeTimer() {
-    this.clearChallengeTimer();
-    const pending = this.challenge;
-    this.challengeTimer = setTimeout(() => {
-      this.challengeTimer = null;
-      if (this.status !== 'AWAITING_CHALLENGE' || this.challenge !== pending) return;
-      const result = this.acceptWdf(pending.targetIndex, true);
-      if (!result.error && this.onUpdate) {
-        this.onUpdate({
-          type: 'wdf_accepted', playerIndex: pending.targetIndex, auto: true, drawCount: 4
-        });
+  // Start the 10 second clock for the current player. If it runs out,
+  // the player draws one card and the turn passes to the next player.
+  beginTurn() {
+    this.clearTurnTimer();
+    if (this.status !== 'IN_PROGRESS') return;
+    const idx = this.currentPlayerIndex;
+    this.turnDeadline = Date.now() + TURN_TIME_MS;
+    this.turnTimer = setTimeout(() => {
+      this.turnTimer = null;
+      if (this.status !== 'IN_PROGRESS' || this.currentPlayerIndex !== idx) return;
+      this.turnDeadline = 0;
+      const p = this.players[idx];
+      if (!p) return;
+      if (!this.hasDrawn) {
+        p.hand.push(this.drawCard(idx));
       }
-    }, 15000);
+      this.hasDrawn = false;
+      this.pendingNextIndex = nextPlayerIndex(idx, this.direction, this.players.length);
+      this.applyPendingAdvance();
+      this.status = 'IN_PROGRESS';
+      this.beginTurn();
+      if (this.onUpdate) {
+        this.onUpdate({ type: 'turn_timeout', playerIndex: idx, playerName: p.name });
+      }
+    }, TURN_TIME_MS);
   }
 
-  clearChallengeTimer() {
-    if (this.challengeTimer) {
-      clearTimeout(this.challengeTimer);
-      this.challengeTimer = null;
+  clearTurnTimer() {
+    if (this.turnTimer) {
+      clearTimeout(this.turnTimer);
+      this.turnTimer = null;
     }
+    this.turnDeadline = 0;
   }
 
   drawCardForCurrent() {
@@ -425,6 +370,7 @@ class Game {
       this.pendingNextIndex = nextPlayerIndex(this.currentPlayerIndex, this.direction, this.players.length);
       this.applyPendingAdvance();
     }
+    this.beginTurn();
     return { drawn, playable, canPlayAny };
   }
 
@@ -444,6 +390,7 @@ class Game {
     this.hasDrawn = false;
     this.pendingNextIndex = nextPlayerIndex(this.currentPlayerIndex, this.direction, this.players.length);
     this.applyPendingAdvance();
+    this.beginTurn();
     return { success: true };
   }
 
@@ -460,6 +407,7 @@ class Game {
       this.unoPendingIndex = -1;
       this.applyPendingAdvance();
       this.status = 'IN_PROGRESS';
+      this.beginTurn();
       if (this.onUpdate) {
         this.onUpdate({ type: 'uno_penalty', playerIndex: playerIdx, playerName: p.name });
       }
@@ -488,6 +436,7 @@ class Game {
     this.unoPendingIndex = -1;
     this.applyPendingAdvance();
     this.status = 'IN_PROGRESS';
+    this.beginTurn();
     return { success: true };
   }
 
@@ -516,8 +465,9 @@ class Game {
       status: this.status,
       hasDrawn: this.hasDrawn,
       unoPendingIndex: (this.unoPendingIndex >= 0 && !this.unoDeclared.has(this.unoPendingIndex)) ? this.unoPendingIndex : -1,
-      challengePlayerIndex: (this.status === 'AWAITING_CHALLENGE' && this.challenge) ? this.challenge.playerIndex : -1,
-      challengeTargetIndex: (this.status === 'AWAITING_CHALLENGE' && this.challenge) ? this.challenge.targetIndex : -1,
+      turnSecondsLeft: (this.status === 'IN_PROGRESS' && this.turnDeadline)
+        ? Math.max(0, Math.ceil((this.turnDeadline - Date.now()) / 1000))
+        : 0,
       winner: this.winner
     };
   }
