@@ -89,7 +89,7 @@ class UNOGame {
   init() {
     // Welcome screen buttons
     document.getElementById('btnNewGame').addEventListener('click', () => {
-      window.location.href = '/setup.html';
+      window.location.href = '/setup.html?v=3';
     });
     document.getElementById('btnHowTo').addEventListener('click', () => this.showHowToPlay());
     document.getElementById('btnExit').addEventListener('click', () => window.close());
@@ -140,9 +140,13 @@ class UNOGame {
       }
     });
     this.socket.addEventListener('message', (e) => this.handleMessage(e.data));
+    let opened = false;
+    this.socket.addEventListener('open', () => { opened = true; });
     this.socket.addEventListener('close', () => {
       if (this.inLobby || this.state) {
         this.showNotification('Connection to the server closed.');
+      } else if (!opened) {
+        this.showNotification('Cannot reach the server. Check that the server is running and the device is on the same Wi-Fi.');
       }
     });
   }
@@ -300,7 +304,7 @@ class UNOGame {
     if (this.socket) {
       try { this.socket.close(); } catch (e) { /* ignore */ }
     }
-    window.location.href = '/setup.html';
+    window.location.href = '/setup.html?v=3';
   }
 
   playAgain() {

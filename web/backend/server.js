@@ -12,6 +12,11 @@ const wss = new WebSocket.Server({ server });
 
 app.use(cors());
 app.use(express.json());
+// Do not cache files in the browser, so devices always get the newest version.
+app.use((req, res, next) => {
+  res.set('Cache-Control', 'no-store');
+  next();
+});
 app.use(express.static('../frontend'));
 
 // REST API: Create user
