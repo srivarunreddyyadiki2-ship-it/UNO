@@ -1,16 +1,27 @@
 # Product Requirements Document (PRD)
 ## UNO — Local Multiplayer Card Game
 
-**Document Version:** 1.4 (refined)
-**Supersedes:** 1.3
-**Date:** 2026-12-23
-**Status:** Refined — all bugs fixed, QA verified, code improvements
-**Project Type:** Beginner-friendly desktop game
-**Target Platform:** Windows desktop (Windows 10/11)
-**Recommended Technology:** Java (SE 17 LTS or higher) and Java Swing
-**Players:** 2–4 players on the same computer
+**Document Version:** 2.0 (Part I: Java desktop, Part II: Web Edition)
+**Supersedes:** 1.5 (file UNO_Game_PRD_v1.2.md)
+**Date:** 2026-12-29
+**Status:** Part I complete (Java desktop). Part II implemented and deployed in a Podman container.
+**Project Type:** Desktop game (Part I) and browser game (Part II)
+**Target Platform:** Windows desktop with Java Swing (Part I); any modern browser on PC or phone on the same Wi-Fi (Part II)
+**Recommended Technology:** Java 17+ and Swing (Part I); Node.js 24, Express 5, ws, better-sqlite3, HTML/CSS/JavaScript, Podman (Part II)
+**Players:** Part I: 2–4 players on one computer. Part II: 2–4 players on different devices over LAN, or 1 human vs AI.
 
 > **Branding note:** This is an educational, UNO-style project, not an official Mattel product. It must use original interface artwork and must not use UNO logos or copyrighted card artwork unless properly licensed. The working game title is "UNO"; the How to Play screen should carry the disclaimer that the game is unofficial and unaffiliated with Mattel.
+
+> **Scope note for v2.0:** Sections 1–19 describe the Java desktop edition (Part I) and stay valid for it. Part II (Sections 20–27) describes the Web Edition that is now used on phones and PCs. Where Part II differs from Part I (online LAN play, AI opponent, phone browser, 20-second turn timer, +4 stacking, no Wild Draw Four challenge), Part II is authoritative.
+
+---
+
+## Document Change Summary (1.5 → 2.0)
+
+- **Web Edition added (Part II):** browser game with a Node.js WebSocket server, LAN rooms for 2–4 players, and a 1 vs 1 AI mode.
+- **Rules updated:** 20-second turn timer; Wild Draw Four is legal at any time with no challenge prompt; +4 stacking chain; 5-second UNO prompt with 2-card penalty; drawing is allowed even with a playable card.
+- **Layout updated:** Welcome, New Game, Lobby, and Game Over screens are centered; the Game screen fits the device height (100dvh) with a scrollable hand and a small-screen rule.
+- **Delivery:** Podman container with a SQLite data volume, plus a user-space LAN forwarder on port 3001 for phones.
 
 ---
 
@@ -657,6 +668,7 @@ All items from Section 18 of v1.1 are now **confirmed defaults** in v1.2. Overri
 - **1.3** — QA-verified: all acceptance criteria checked; smoke tests 55 PASS / 0 FAIL; compilation clean; GUI launch verified.
 - **1.4** — Refined: fixed catch window closing on all player actions (play, draw, play-drawn, keep-drawn); fixed Game Over screen to distinguish Change Players (→setup) from Main Menu (→welcome); added onChangePlayers callback to GameUI listener; verified all 55 smoke tests pass.
 - **1.5** — Frontend styling: added centralized UIStyle configuration class with high-configuration theming (colors, fonts, dimensions, spacing); updated all UI components (WelcomeUI, GameUI, CardPanel) to use centralized styles; supports easy theme customization.
+- **2.0** — Added Web Edition (Part II): LAN rooms, AI 1 vs 1, +4 stacking, no Wild Draw Four challenge, 20-second turn timer, 5-second UNO prompt, device-fit centered layout, no-store caching, Podman container, and LAN forwarder.
 
 ## Verified Gameplay Mechanics
 
@@ -696,6 +708,203 @@ All items from Section 18 of v1.1 are now **confirmed defaults** in v1.2. Overri
 - Replay: Play Again resets all round state completely
 
 **All QA checks passed.**
+
+---
+
+# Part II — Web Edition (v2.0)
+
+## 20. Web Edition Overview
+
+The Web Edition runs in a browser. One server in a Podman container hosts the game. Players open the same web address on PCs or phones on the same Wi-Fi. The server keeps all game state and sends each device only its own hand.
+
+The web code is in `web/`:
+
+- `web/backend/` — Node.js server (`server.js`), game engine (`gameLogic.js`), AI (`ai.js`), database (`db.js`).
+- `web/frontend/` — `index.html`, `setup.html`, `game.js`, `setup.js`, `style.css`.
+- `web/database/uno.db` — SQLite database.
+- `web/Containerfile`, `web/.containerignore` — container build.
+- `web/tools/lan-proxy.js` — LAN port forwarder for Windows.
+
+Main additions over Part I:
+
+1. Online LAN play for 2–4 players in rooms with codes.
+2. AI opponent for 1 vs 1.
+3. Phone-friendly layout that fits the device screen.
+4. 20-second turn timer.
+5. +4 stacking and no Wild Draw Four challenge.
+6. Podman container delivery and LAN access.
+
+---
+
+## 21. Scope and Rule Changes
+
+### 21.1 Scope added (replaces the Part I non-goals for the Web Edition)
+
+- Online play on the local network (LAN). No internet matchmaking.
+- Computer opponent in a 1 vs 1 room.
+- Phone browser support.
+- Podman container and a LAN port forwarder.
+- SQLite database with `users`, `games`, `game_players`, and `game_history` tables. REST endpoints use it (`/api/users`, `/api/games`, `/api/games/:roomCode/join`). Live rooms are held in server memory and are lost when the server stops.
+
+Still out of scope: public internet play, a login/account screen, leaderboards, voice chat, purchases or ads, multi-round scoring, saving and resuming a room after a server restart, and a challenge for Wild Draw Four.
+
+### 21.2 Rule changes from Part I
+
+| Topic | Part I (Java desktop) | Part II (Web Edition) |
+|---|---|---|
+| Turn timer | None | 20 seconds per player per turn. On timeout the player draws 1 card (if not already drawn) and the turn passes. If a +4 chain is pending, the player takes the chain instead. |
+| Wild Draw Four | Always playable; no challenge | Always playable, even with a card of the active colour. No accept/challenge prompt. |
+| +4 stacking | None | A +4 adds 4 to a pending penalty. The next player can play a +4 to add 4 more. Only +4 is playable while a penalty is pending. A player without +4 takes all cards and is skipped. Taking from the draw pile or timing out also takes all cards and passes the turn. The turn label shows `+4 chain: N cards`. |
+| Drawing | Draw only when no playable card; a drawn playable card may be played or kept | A player may draw even if they hold a playable card. They draw one card per turn. After the draw, if any card in the hand is playable, they can play a playable card or press **Next** to keep it. If no card is playable, the turn passes at once. |
+| UNO | Catch window for the next player; 2-card penalty | After a play leaves 1 card, the game pauses in the UNO prompt for 5 seconds. The player presses **Say UNO** to continue. If not declared in 5 seconds, the player draws 2 cards and the turn passes. Other players can press **Catch UNO** while the prompt is open. |
+| Setup | Player count 2–4 and unique names | Host creates a room or starts an AI game. Others join with a 6-character room code. Names are trimmed and 1–20 characters long. Minimum 2 players, maximum 4. |
+| Disconnect | Not applicable | The seat stays in the game and shows "left". If it is their turn, the turn passes to the next connected player. If they were choosing a colour, RED is chosen. During the UNO prompt, the 5-second timer resolves the turn. |
+| Rematch | Any player can press Play Again | Only the room host can press Play Again. A new round starts with the same players and seats. Other players see a waiting message. |
+
+Deck, start card, matching, Skip, Reverse (2 players = Skip), Draw Two, Wild, winner detection, and pending effects not applied on a winning play stay the same as Part I.
+
+---
+
+## 22. Functional Requirements
+
+### FR-W01: Welcome and New Game
+
+- `index.html` shows the Welcome screen: title "UNO", a one-line description, New Game, How to Play, and Exit. The screen is centered on the page.
+- New Game opens `setup.html` ("New Game" page) with a name field, Create Room, a room code field with Join Room, and Play vs AI (1 vs 1).
+- Buttons stay disabled until a name is entered. Join Room also needs a room code of at least 4 characters. The room code field converts letters to upper case and keeps only A–Z and 0–9.
+- How to Play shows the current rules summary, including the 20-second timer, +4 stacking, and "First to 0 cards wins."
+- Back returns to the Welcome screen. Exit calls `window.close()`; some browsers block scripts from closing a tab.
+- The keyboard focus starts in the name field.
+
+### FR-W02: Room and Lobby
+
+- Create Room opens the lobby and creates a room with a random 6-character code (A–Z, 0–9).
+- Join Room joins an open room with the entered code. Errors: "Room not found. Check the code.", "This game has already started.", "This room is full.", "You are already in this room."
+- The lobby shows the room code, the list of players, the host-only Start Game button, and Leave.
+- The host can start when at least 2 players are in the room. The host leaving the lobby passes host to the next player. If the lobby becomes empty, the room is deleted.
+- During a game, a new player cannot join.
+
+### FR-W03: Game Screen and Device Fit
+
+- The game screen shows the top discard card, the draw pile, the turn label with countdown, the active colour, all players with card counts and card backs for other players, the player's own hand, and the UNO, Catch UNO, and Main Menu buttons.
+- Only the player's own hand is sent to the device. Other devices receive card counts only.
+- The screen fits the device height (`100dvh`). The hand area scrolls when it is too tall. A small-screen rule applies for widths up to 600 px or heights up to 700 px.
+- The Welcome, New Game, Lobby, and Game Over screens are centered vertically and horizontally.
+- Animations: a 1.5-second shuffle overlay before cards are dealt, a deal animation for cards, a card pop on play, and confetti on the Game Over screen.
+
+### FR-W04: Turn Timer (20 seconds)
+
+- Each turn has 20 seconds. The server sends `turnSecondsLeft`. The turn label shows the remaining seconds and updates 4 times per second.
+- On timeout the server does this: if a +4 chain is pending, the player takes all cards; otherwise, if the player has not drawn this turn, the player draws 1 card. Then the turn passes and `turn_timeout` is broadcast.
+
+### FR-W05: Drawing and Playing
+
+- The draw pile is clickable only on the player's turn while the game is in progress.
+- One draw per turn. After drawing, if any card in the hand is playable, the player keeps the turn, the hand is updated, and **Next** becomes enabled. The player can play any playable card or press Next to keep it and end the turn.
+- If no card is playable after the draw, the turn passes at once.
+- Playing a card is a click on a playable card in the hand. While a +4 chain is pending, only Wild Draw Four cards are active.
+
+### FR-W06: Wild and +4 Stacking
+
+- Wild and Wild Draw Four open the colour picker with Red, Yellow, Green, and Blue.
+- A winning Wild or Wild Draw Four ends the round at once; no colour choice is needed.
+- A Wild Draw Four adds 4 to the pending penalty. The next player sees the chain count and can play their own +4 (colour picker opens first) or take all cards by clicking the draw pile or by timing out. A player with no +4 takes the cards automatically and is skipped. The draw pile click while a chain is pending means "take the cards"; it is not a normal draw.
+
+### FR-W07: UNO Declaration and Catch
+
+- When a play leaves exactly one card, the game pauses in the UNO prompt and starts a 5-second timer.
+- The player can press **Say UNO**. The turn then passes normally.
+- Other players can press **Catch UNO** while the prompt is open. The player who did not declare draws 2 cards.
+- If nobody declares within 5 seconds, the player draws 2 cards and the turn passes.
+- A player who plays their last card wins at once; UNO is not needed.
+
+### FR-W08: Game Over and Rematch
+
+- The Game Over screen shows the winner's name, a trophy, confetti, Play Again, Change Players, and Main Menu.
+- Only the host can press Play Again. It starts a new round with the same players and seats. Non-hosts see "Waiting for the room host to start a new round."
+- Change Players closes the connection and opens the New Game page. Main Menu closes the connection and opens the Welcome screen.
+
+### FR-W09: AI 1 vs 1
+
+- The New Game page has a **Play vs AI (1 vs 1)** button. It is enabled after a name is entered.
+- The AI sits in seat 1. The human sits in seat 0 and is the host. No lobby is shown; the game starts at once.
+- AI timing: the AI acts after about 1.1 seconds; for UNO it waits about 1.8 seconds so the human can catch it.
+- AI choice order: playable DRAW_TWO first, then SKIP, REVERSE, NUMBER, WILD, and finally WILD_DRAW_FOUR. When it must choose a colour, it picks the colour with the most cards in its hand (ties go to Red, Yellow, Green, Blue order).
+- Facing a +4 chain, the AI plays a +4 if it has one; otherwise it takes the cards.
+- The AI room still uses the normal room, turn timer, +4 stacking, and UNO rules.
+
+### FR-W10: Error Handling and Messages
+
+- Invalid plays, wrong turns, and server errors show a temporary notification in the center of the screen for about 3 seconds.
+- The browser tries 3 WebSocket connections, 800 ms apart. If all fail, it shows a message that the server cannot be reached and asks the player to check the server and the same Wi-Fi.
+- A lost connection during a game shows "Connection to the server closed." Another player leaving shows "<Name> left the game."
+
+---
+
+## 23. Web Screen Flow and Layout
+
+Welcome (`index.html`) → New Game (`setup.html`):
+
+- Create Room → Lobby → host presses Start Game → shuffle overlay → Game.
+- Join Room → Lobby → wait for host → shuffle overlay → Game.
+- Play vs AI → shuffle overlay → Game.
+
+Game → colour picker (for Wild/+4) → Game.
+
+Game → Game Over → Play Again (Game, host only) / Change Players (New Game page) / Main Menu (Welcome).
+
+---
+
+## 24. Web Acceptance Criteria and Verification
+
+Items below were checked by engine tests, a WebSocket test script, and HTTP checks against the container and the LAN forwarder. The visual layout was not viewed in a browser or on a phone.
+
+- [x] Server serves the frontend, `/api` works, and responses carry `Cache-Control: no-store`.
+- [x] `TURN_TIME_MS = 20000`; the engine check prints `turnSecondsLeft = 20` (`TIMER OK`).
+- [x] Wild Draw Four is legal at any time and challenge code is removed.
+- [x] +4 stacking: a +4 adds 4 to the chain; only +4 is legal while the chain is pending; a player without +4 takes all cards and is skipped. Checked with 4 engine cases.
+- [x] AI room: start, AI turns, AI colour choice, AI stacking +4, AI taking the chain, human win, Play Again into a second round, and no server errors (WebSocket test).
+- [x] Room create/join, lobby update, and host-only Start Game.
+- [x] Container `/api` and static files work. Container test: room `NOG7T6`, players `PodTester vs AI`.
+- [x] LAN access through the forwarder on port 3001: WebSocket test with room `2UG09V` (`LanTester vs AI`) and page returns HTTP 200.
+- [x] Served CSS contains the `100dvh` layout rules and pages link `?v=5`.
+- [x] `node --check` passes for `gameLogic.js` and `game.js`.
+- [ ] UNO 5-second prompt and Catch UNO flow in a live game (timer code is present; not covered by the automated run).
+- [ ] Disconnect handling in a live multi-device game.
+- [ ] Visual check of the centered Welcome/New Game/Lobby screens and the device-fit Game screen on a phone.
+
+---
+
+## 25. Web Deployment (Podman)
+
+- Image build: `podman build -t uno-web -f web/Containerfile web`.
+- Container run: `podman run -d --name uno-web -p 0.0.0.0:3000:3000 -v uno-web-data:/app/web/database uno-web`.
+- The image is multi-stage: build stage is `node:24-bookworm-slim` with `python3`, `make`, and `g++` to compile `better-sqlite3` from source; runtime stage copies the compiled `node_modules`, backend, frontend, and database folder, exposes port 3000, and runs `node server.js`.
+- The database folder is stored in the named volume `uno-web-data` at `/app/web/database`, so data survives container replacement.
+- Podman on Windows publishes ports on 127.0.0.1 only. To let phones connect, `web/tools/lan-proxy.js` listens on `0.0.0.0:3001` and forwards to `127.0.0.1:3000`. Ports can be changed with `LISTEN_PORT` and `TARGET_PORT`.
+- Start the forwarder with `node web/tools/lan-proxy.js`. It is a normal process, not a service; start it again after a reboot.
+- On the PC: `http://localhost:3000/?v=5`. On phones: `http://10.50.64.102:3001/?v=5` (PC LAN address and forwarder port).
+- The forwarder is needed because the shell has no admin rights to add a Windows `netsh portproxy` rule. An admin can instead forward `0.0.0.0:3000` to `127.0.0.1:3000`.
+
+---
+
+## 26. Web Risks and Known Limits
+
+| Item | Current behaviour / limit |
+|---|---|
+| Live games on server stop | Rooms are in memory. A server restart ends all open rooms. |
+| SQLite in the live flow | Tables exist and REST endpoints use them, but live game results are not written by the WebSocket server. |
+| Phone access | Depends on the user-space forwarder on port 3001 and on the phone being on the same Wi-Fi. Windows Firewall must allow Node on that port. |
+| Cache on devices | Responses use `no-store`; asset links carry `?v=5`. Bump the version after frontend changes and rebuild the image. |
+| Image rebuild | Backend and frontend changes need a rebuild and container restart. |
+| Exit button | `window.close()` is blocked by some browsers. |
+| Challenge rule | Removed by design. Wild Draw Four is always legal. |
+
+---
+
+## 27. Change Log (Part II)
+
+- **2.0** — Added Web Edition: Node.js WebSocket server, browser frontend, SQLite database, LAN rooms, 1 vs 1 AI, +4 stacking, no Wild Draw Four challenge, 20-second turn timer, 5-second UNO prompt, mobile-fit layouts, no-store caching, Podman container, and Windows LAN forwarder.
 
 ---
 
