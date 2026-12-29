@@ -1,0 +1,27 @@
+FROM docker.io/library/node:24-bookworm-slim AS build
+
+WORKDIR /app/web/backend
+
+# Build tools are needed to compile better-sqlite3 from source.
+RUN apt-get update \
+  && apt-get install -y --no-install-recommends python3 make g++ \
+  && rm -rf /var/lib/apt/lists/*
+
+# Install server dependencies first, so this layer stays cached when code changes.
+COPY backend/package.json backend/package-lock.json ./
+RUN npm ci --omit=dev
+
+FROM docker.io/library/node:24-bookworm-slim
+
+ENV NODE_ENV=production
+WORKDIR /app/web/backend
+
+# Compiled dependencies, server code, browser files and the SQLite data folder.
+COPY --from=build /app/web/backend/node_modules ./node_modules
+COPY backend/ ./
+COPY frontend/ /app/web/frontend/
+COPY database/ /app/web/database/
+
+EXPOSE 3000
+
+CMD ["node", "server.js"]
