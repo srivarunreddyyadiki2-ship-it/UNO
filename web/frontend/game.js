@@ -704,7 +704,6 @@ class UNOGame {
     this.renderSeats(state);
     this.startTurnCountdown(state);
     this.renderTopCard(state.topDiscard);
-    this.renderHand(state);
 
     this.btnUno.disabled = !(state.status === 'AWAITING_UNO' && state.unoPendingIndex === yourIndex);
     this.btnCatchUno.disabled = !(state.unoPendingIndex >= 0 && state.unoPendingIndex !== yourIndex);
@@ -738,6 +737,9 @@ class UNOGame {
         this.handHint.textContent = '';
       }
     }
+
+    // Render hand after the hint text so the card fit uses the final panel width.
+    this.renderHand(state);
 
     // My turn sound cue
     const nowMyTurn = state.status === 'IN_PROGRESS' && myTurn;
@@ -806,15 +808,15 @@ class UNOGame {
     main.appendChild(meta);
     div.appendChild(main);
 
+    let cardsEl = null;
     if (!isYou && p.cardCount > 0) {
-      const cardsEl = document.createElement('div');
+      cardsEl = document.createElement('div');
       cardsEl.className = 'opponent-hand';
       for (let c = 0; c < p.cardCount; c++) {
         const back = document.createElement('div');
         back.className = 'card-back mini';
         cardsEl.appendChild(back);
       }
-      div.appendChild(cardsEl);
     }
 
     const chips = document.createElement('div');
@@ -864,7 +866,14 @@ class UNOGame {
       div.appendChild(timer);
     }
 
-    return div;
+    if (isYou) return div;
+
+    // Opponent cards sit outside the profile box, like my hand sits outside my profile.
+    const wrap = document.createElement('div');
+    wrap.className = 'player-seat';
+    wrap.appendChild(div);
+    if (cardsEl) wrap.appendChild(cardsEl);
+    return wrap;
   }
 
   renderHand(state) {
@@ -916,9 +925,9 @@ class UNOGame {
     const n = cardEls.length;
     const baseW = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--card-w')) || 88;
     const minW = 16;
-    const minGap = 2;
     const panelW = this.handPanel.clientWidth || (window.innerWidth - 24);
     const avail = Math.max(120, panelW - 8);
+    const minGap = avail < 420 ? 4 : 8;
     let gap = 10;
     let cardW = baseW;
     if (n * baseW + (n - 1) * gap > avail) {
