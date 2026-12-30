@@ -485,6 +485,7 @@ class UNOGame {
     if (!state) return;
     const prev = this.state;
     this.state = state;
+    this.lastStateType = type;
     this.renderState(state, prev);
     this.handleFx(type, prev, state);
   }
@@ -1010,7 +1011,11 @@ class UNOGame {
     const key = cardKey(card);
     this.topCardPanel.innerHTML = '';
     const cardEl = this.createCardEl(card);
-    if (key === this.lastTopCardKey) cardEl.classList.add('no-anim');
+    if (key === this.lastTopCardKey) {
+      cardEl.classList.add('no-anim');
+    } else if (this.lastStateType === 'card_played') {
+      cardEl.classList.add('slam');
+    }
     this.lastTopCardKey = key;
     this.topCardPanel.appendChild(cardEl);
   }
