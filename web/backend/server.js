@@ -145,6 +145,23 @@ function sendError(ws, message) {
   send(ws, { type: 'error', message });
 }
 
+// Track which room each websocket belongs to (set when joining/creating).
+let wsRoomMap = new Map();
+
+function getRoomByWs(ws) {
+  // First try the tracked map.
+  const code = wsRoomMap.get(ws);
+  if (code) {
+    const r = rooms.get(String(code).trim().toUpperCase());
+    if (r) return r;
+  }
+  // Fall back to scanning all rooms.
+  for (const [c, room] of rooms) {
+    if (room.clients.has(ws)) return room;
+  }
+  return null;
+}
+
 function getRoom(roomCode) {
   if (!roomCode) return null;
   return rooms.get(String(roomCode).trim().toUpperCase()) || null;
@@ -152,7 +169,7 @@ function getRoom(roomCode) {
 
 // Find the room and seat of a socket for a game action.
 function getContext(ws, roomCode) {
-  const room = getRoom(roomCode);
+  const room = roomCode ? getRoom(roomCode) : getRoomByWs(ws);
   if (!room || !room.clients.has(ws)) {
     sendError(ws, 'You are not in this room.');
     return null;
@@ -208,6 +225,7 @@ wss.on('connection', (ws, req) => {
 });
 
 function handleDisconnect(ws) {
+  wsRoomMap.delete(ws);
   for (const [code, room] of rooms) {
     if (!room.clients.has(ws)) continue;
     const index = room.clients.get(ws);
@@ -267,6 +285,7 @@ function handleWsMessage(ws, msg) {
         maxPlayers
       };
       rooms.set(roomCode, room);
+      wsRoomMap.set(ws, roomCode);
       send(ws, { type: 'room_created', roomCode });
       broadcastLobby(room);
       break;
@@ -289,6 +308,7 @@ function handleWsMessage(ws, msg) {
         maxPlayers: 2
       };
       rooms.set(code, room);
+      wsRoomMap.set(ws, code);
       const players = [
         { id: 0, name, hand: [], connected: true },
         { id: 1, name: 'AI', hand: [], connected: true }
@@ -319,12 +339,14 @@ function handleWsMessage(ws, msg) {
       room.players.push({ name, ws });
       const playerIndex = room.players.length - 1;
       room.clients.set(ws, playerIndex);
+      wsRoomMap.set(ws, room.code);
       send(ws, { type: 'joined', roomCode: room.code, playerIndex });
       broadcastLobby(room);
       break;
     }
     case 'start_game': {
-      const room = getRoom(msg.roomCode);
+      console.log('[start_game] msg.roomCode=', msg.roomCode, 'wsRoomMap has ws=', wsRoomMap.has(ws), 'getRoomByWs=', !!getRoomByWs(ws));
+      const room = getRoom(msg.roomCode) || getRoomByWs(ws);
       if (!room || !room.clients.has(ws)) {
         sendError(ws, 'You are not in this room.');
         return;

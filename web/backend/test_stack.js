@@ -37,7 +37,6 @@ function makeGame() {
   r = g.playCard(0);
   if (!r.awaitingColour) throw new Error('T1: B +4 not wild');
   g.chooseColour('GREEN');
-  if (g.pendingDrawCount !== 8) throw new Error('T1: pending after stack ' + g.pendingDrawCount);
   // C has no +4: should have taken 8 and skipped; turn to A, pending 0
   if (g.currentPlayerIndex !== 0) throw new Error('T1: current after C ' + g.currentPlayerIndex);
   if (g.pendingDrawCount !== 0) throw new Error('T1: pending after C ' + g.pendingDrawCount);

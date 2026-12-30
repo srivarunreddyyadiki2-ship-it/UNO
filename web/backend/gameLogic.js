@@ -237,6 +237,21 @@ class Game {
   // Wait for the one-card player to declare UNO before the turn passes.
   finishTurn(player) {
     const playedIdx = this.players.indexOf(player);
+    // Apply the pending advance first so the next player becomes current.
+    this.applyPendingAdvance();
+    // Resolve a pending +4 penalty if the facing player cannot stack.
+    // This happens synchronously so the chain resolves even during an UNO prompt.
+    while (this.pendingDrawCount > 0) {
+      const facing = this.players[this.currentPlayerIndex];
+      if (!facing) { this.pendingDrawCount = 0; break; }
+      if (facing.hand.some((c) => c && c.type === 'WILD_DRAW_FOUR')) break;
+      this.takePenalty(this.currentPlayerIndex);
+      const next = nextPlayerIndex(this.currentPlayerIndex, this.direction, this.players.length);
+      this.currentPlayerIndex = next;
+      if (!this.players[next] || !this.players[next].connected) {
+        this.advanceToConnected(next);
+      }
+    }
     if (player.hand.length === 1) {
       this.clearTurnTimer();
       this.unoPendingIndex = playedIdx;
@@ -245,7 +260,6 @@ class Game {
       this.startUnoTimer(playedIdx);
       return;
     }
-    this.applyPendingAdvance();
     this.status = 'IN_PROGRESS';
     this.beginTurn();
   }
@@ -329,6 +343,11 @@ class Game {
     for (let i = 0; i < count; i++) p.hand.push(this.drawCard(playerIdx));
     this.pendingDrawCount = 0;
     this.hasDrawn = false;
+    // Cancel any stale UNO prompt for this player since they no longer have one card.
+    if (this.unoPendingIndex === playerIdx && p.hand.length !== 1) {
+      this.unoPendingIndex = -1;
+      this.clearUnoTimer();
+    }
     return count;
   }
 
@@ -382,12 +401,16 @@ class Game {
   }
 
   drawCardForCurrent() {
-    if (this.status !== 'IN_PROGRESS') return { error: 'Not in progress.' };
+    if (this.status !== 'IN_PROGRESS' && this.status !== 'AWAITING_UNO') return { error: 'Not in progress.' };
     // Taking from the draw pile while a +4 penalty is pending means taking all the cards.
+    // This can happen even during an UNO prompt.
     if (this.pendingDrawCount > 0) {
       const taken = this.takePenalty(this.currentPlayerIndex);
       this.pendingNextIndex = nextPlayerIndex(this.currentPlayerIndex, this.direction, this.players.length);
       this.applyPendingAdvance();
+      this.status = 'IN_PROGRESS';
+      this.unoPendingIndex = -1;
+      this.clearUnoTimer();
       this.beginTurn();
       return { drawn: null, acceptedPenalty: taken };
     }
