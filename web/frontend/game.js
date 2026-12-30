@@ -756,7 +756,7 @@ class UNOGame {
     const you = state.yourIndex;
     const others = [];
     for (let d = 1; d < n; d++) others.push((you + d) % n);
-    const positions = n === 4 ? ['right', 'top', 'left'] : n === 3 ? ['right', 'top'] : ['top'];
+    const positions = n === 4 ? ['right', 'top', 'left'] : n === 3 ? ['left', 'right'] : ['top'];
     others.forEach((idx, k) => {
       const zone = zones[positions[k]];
       if (!zone) return;
@@ -836,6 +836,35 @@ class UNOGame {
       chips.appendChild(off);
     }
     if (chips.children.length) div.appendChild(chips);
+
+    // Circular turn timer
+    const timer = document.createElement('div');
+    timer.className = 'turn-timer';
+    timer.dataset.playerIndex = idx;
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('class', 'timer-ring');
+    svg.setAttribute('viewBox', '0 0 36 36');
+    const bgCircle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+    bgCircle.setAttribute('class', 'timer-bg');
+    bgCircle.setAttribute('cx', '18');
+    bgCircle.setAttribute('cy', '18');
+    bgCircle.setAttribute('r', '16');
+    const progressCircle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+    progressCircle.setAttribute('class', 'timer-progress');
+    progressCircle.setAttribute('cx', '18');
+    progressCircle.setAttribute('cy', '18');
+    progressCircle.setAttribute('r', '16');
+    svg.appendChild(bgCircle);
+    svg.appendChild(progressCircle);
+    timer.appendChild(svg);
+    const text = document.createElement('span');
+    text.className = 'timer-text';
+    timer.appendChild(text);
+    if (idx === state.currentPlayerIndex && state.status === 'IN_PROGRESS') {
+      timer.classList.add('visible');
+      if (isYou) timer.classList.add('my-turn');
+    }
+    div.appendChild(timer);
 
     return div;
   }
@@ -1088,6 +1117,33 @@ class UNOGame {
         ? (state.pendingDrawCount > 0 ? 'Click to take the chain' : (state.hasDrawn ? 'Already drew this turn' : 'Click to draw'))
         : '';
     }
+
+    // Update circular turn timers
+    const timers = document.querySelectorAll('.turn-timer');
+    const circumference = 2 * Math.PI * 16;
+    timers.forEach((timer) => {
+      const playerIdx = parseInt(timer.dataset.playerIndex);
+      if (playerIdx === state.currentPlayerIndex && state.status === 'IN_PROGRESS' && this.turnEndsAt) {
+        timer.classList.add('visible');
+        if (playerIdx === yourIndex) timer.classList.add('my-turn');
+        else timer.classList.remove('my-turn');
+        const secs = Math.max(0, (this.turnEndsAt - Date.now()) / 1000);
+        const total = state.turnSecondsLeft || 20;
+        const progress = Math.min(1, secs / total);
+        const offset = circumference * (1 - progress);
+        const progressCircle = timer.querySelector('.timer-progress');
+        if (progressCircle) {
+          progressCircle.style.strokeDashoffset = offset;
+        }
+        const text = timer.querySelector('.timer-text');
+        if (text) {
+          text.textContent = Math.ceil(secs);
+        }
+      } else {
+        timer.classList.remove('visible');
+        timer.classList.remove('my-turn');
+      }
+    });
   }
 
   /* ============================== ANIMATIONS & EFFECTS ============================== */
