@@ -1086,10 +1086,10 @@ body.app-body {
 
 .hand-panel {
   display: flex;
+  flex-wrap: wrap;
   gap: 10px;
   padding: 4px 2px 10px;
-  overflow-x: auto;
-  overflow-y: visible;
+  overflow: hidden;
   scroll-snap-type: x proximity;
   align-items: flex-end;
   justify-content: center;

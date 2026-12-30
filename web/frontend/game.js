@@ -888,17 +888,12 @@ class UNOGame {
     const n = cardEls.length;
     const baseW = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--card-w')) || 88;
     const minW = 34;
-    const minGap = 2;
-    let w = baseW;
-    if (n > 6) {
-      w = Math.max(minW, baseW * (6 / n));
-    }
-    const h = Math.round(w * 1.5);
+    const h = Math.round(baseW * 1.5);
     cardEls.forEach((el) => {
-      el.style.setProperty('--card-w', `${w}px`);
+      el.style.setProperty('--card-w', `${baseW}px`);
       el.style.setProperty('--card-h', `${h}px`);
     });
-    this.handPanel.style.gap = `${minGap}px`;
+    this.handPanel.style.gap = '10px';
     this.handPanel.classList.add('centered');
     this.handPanel.classList.remove('scrollable');
   }
