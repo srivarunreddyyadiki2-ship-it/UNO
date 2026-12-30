@@ -800,23 +800,19 @@ class UNOGame {
     meta.appendChild(nameEl);
     meta.appendChild(countEl);
 
-    div.appendChild(avatar);
-    div.appendChild(meta);
+    const main = document.createElement('div');
+    main.className = 'profile-main';
+    main.appendChild(avatar);
+    main.appendChild(meta);
+    div.appendChild(main);
 
     if (!isYou && p.cardCount > 0) {
       const cardsEl = document.createElement('div');
       cardsEl.className = 'opponent-hand';
-      const shown = Math.min(p.cardCount, 7);
-      for (let c = 0; c < shown; c++) {
+      for (let c = 0; c < p.cardCount; c++) {
         const back = document.createElement('div');
         back.className = 'card-back mini';
         cardsEl.appendChild(back);
-      }
-      if (p.cardCount > 7) {
-        const more = document.createElement('span');
-        more.className = 'more-cards';
-        more.textContent = `+${p.cardCount - 7}`;
-        cardsEl.appendChild(more);
       }
       div.appendChild(cardsEl);
     }

@@ -30,10 +30,10 @@
   --radius-lg: 24px;
   --radius-xl: 32px;
 
-  --card-w: 88px;
-  --card-h: 132px;
-  --pile-w: 84px;
-  --pile-h: 126px;
+  --card-w: 104px;
+  --card-h: 156px;
+  --pile-w: 100px;
+  --pile-h: 150px;
 
   --font: 'Segoe UI', 'Helvetica Neue', system-ui, -apple-system, sans-serif;
 }
@@ -1048,9 +1048,13 @@ body.app-body {
 .next-btn:active:not(:disabled) { transform: scale(0.94); }
 .next-btn:disabled { opacity: 0.4; cursor: not-allowed; }
 
-/* Hand dock */
+/* Hand dock: my profile sits on the left of my cards */
 .hand-dock {
   flex: 0 0 auto;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 14px;
   padding: 8px 14px 6px;
   background: linear-gradient(180deg, transparent, rgba(6, 9, 26, 0.7));
   border-top: 1px solid var(--glass-border);
@@ -1058,12 +1062,13 @@ body.app-body {
 
 .hand-header {
   position: relative;
+  flex: 0 0 auto;
   display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
   gap: 12px;
-  padding: 4px 2px 8px;
-  flex-wrap: wrap;
+  padding: 4px 2px;
+  flex-wrap: nowrap;
 }
 
 .your-profile {
@@ -1084,19 +1089,18 @@ body.app-body {
 .your-profile .card-count { font-size: 11px; color: var(--muted); font-weight: 700; }
 
 .hand-hint {
-  position: absolute;
-  right: 2px;
-  top: 50%;
-  transform: translateY(-50%);
   font-size: 12px;
   font-weight: 700;
   color: var(--muted);
-  text-align: right;
-  max-width: 38%;
+  text-align: left;
+  max-width: 190px;
+  line-height: 1.35;
 }
 
 .hand-panel {
   display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
   flex-wrap: nowrap;
   gap: 10px;
   padding: 4px 2px 10px;
@@ -1190,10 +1194,10 @@ body.app-body {
 /* ============================================================ Player Profiles */
 .player.profile {
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
   align-items: center;
-  gap: 6px;
-  padding: 10px 12px;
+  gap: 10px;
+  padding: 8px 12px;
   border-radius: var(--radius-md);
   background: rgba(255, 255, 255, 0.04);
   border: 1px solid var(--glass-border);
@@ -1201,15 +1205,22 @@ body.app-body {
   -webkit-backdrop-filter: blur(10px);
   transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
   min-width: 100px;
-  max-width: 150px;
+  max-width: none;
   position: relative;
+}
+
+.profile-main {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
 }
 
 /* Circular turn timer */
 .turn-timer {
   position: absolute;
   top: -10px;
-  right: -10px;
+  left: -10px;
   width: 44px;
   height: 44px;
   opacity: 0;
@@ -1321,33 +1332,25 @@ body.app-body {
 
 .opponent-hand {
   display: flex;
-  flex-wrap: wrap;
-  gap: 3px;
-  justify-content: center;
-  max-width: 130px;
-  margin-top: 2px;
-}
-
-/* 4 players: left and right opponents hold their cards vertically */
-.table-board[data-count="4"] .seat-left .opponent-hand,
-.table-board[data-count="4"] .seat-right .opponent-hand {
-  flex-direction: column;
   flex-wrap: nowrap;
-  max-width: none;
+  gap: 0;
+  justify-content: flex-start;
   align-items: center;
+  max-width: none;
+  margin-top: 0;
 }
 
-.seat-top .player.profile { max-width: 220px; }
-.seat-top .opponent-hand { max-width: 200px; flex-wrap: nowrap; }
+.opponent-hand .card-back.mini + .card-back.mini {
+  margin-left: -11px;
+}
 
-/* 3 players: upper-left / upper-right opponents show cards in one neat row */
+.seat-top .player.profile,
 .table-board[data-count="3"] .seat-left .player.profile,
-.table-board[data-count="3"] .seat-right .player.profile { max-width: 200px; }
+.table-board[data-count="3"] .seat-right .player.profile { max-width: none; }
+
+.seat-top .opponent-hand,
 .table-board[data-count="3"] .seat-left .opponent-hand,
-.table-board[data-count="3"] .seat-right .opponent-hand {
-  max-width: 186px;
-  flex-wrap: nowrap;
-}
+.table-board[data-count="3"] .seat-right .opponent-hand { max-width: none; flex-wrap: nowrap; }
 
 .more-cards { font-size: 10px; color: var(--gold); font-weight: 900; align-self: center; }
 
@@ -1533,11 +1536,12 @@ body.app-body {
 }
 
 .card-back.mini {
-  width: 22px;
-  height: 32px;
-  border-radius: 4px;
+  width: 30px;
+  height: 44px;
+  border-radius: 5px;
   border-width: 1px;
   font-size: 0;
+  flex: 0 0 auto;
 }
 
 .card-back span {
@@ -2027,10 +2031,10 @@ body.app-body {
 /* ============================================================ Responsive */
 @media (max-width: 900px) {
   :root {
-    --card-w: 74px;
-    --card-h: 112px;
-    --pile-w: 70px;
-    --pile-h: 106px;
+    --card-w: 88px;
+    --card-h: 132px;
+    --pile-w: 82px;
+    --pile-h: 123px;
   }
   .landing-nav { padding: 12px 16px; }
   .landing-links { display: none; }
@@ -2042,7 +2046,9 @@ body.app-body {
   .table-board[data-count="3"] {
     grid-template-columns: minmax(70px, 1fr) minmax(160px, 1.5fr) minmax(70px, 1fr);
   }
-  .player.profile { min-width: 86px; padding: 8px 10px; }
+  .player.profile { min-width: 86px; padding: 8px 10px; gap: 8px; }
+  .card-back.mini { width: 26px; height: 38px; }
+  .opponent-hand .card-back.mini + .card-back.mini { margin-left: -10px; }
   .turn-timer { width: 40px; height: 40px; }
   .player-name { font-size: 12px; max-width: 110px; }
   .avatar { width: 40px; height: 40px; font-size: 22px; }
@@ -2050,10 +2056,10 @@ body.app-body {
 
 @media (max-width: 600px), (max-height: 820px) {
   :root {
-    --card-w: 60px;
-    --card-h: 90px;
-    --pile-w: 58px;
-    --pile-h: 87px;
+    --card-w: 72px;
+    --card-h: 108px;
+    --pile-w: 70px;
+    --pile-h: 105px;
   }
   .hero-logo { font-size: clamp(56px, 20vw, 96px); }
   .hero-sub { font-size: 14px; }
@@ -2084,23 +2090,19 @@ body.app-body {
   .table-board[data-count="3"] {
     grid-template-columns: minmax(60px, 1fr) minmax(140px, 1.4fr) minmax(60px, 1fr);
   }
-  .seat-top .player.profile { max-width: 170px; }
-  .seat-top .opponent-hand { max-width: 150px; flex-wrap: wrap; }
+  .seat-top .player.profile,
   .table-board[data-count="3"] .seat-left .player.profile,
-  .table-board[data-count="3"] .seat-right .player.profile { max-width: 110px; }
-  .table-board[data-count="3"] .seat-left .opponent-hand,
-  .table-board[data-count="3"] .seat-right .opponent-hand {
-    max-width: 96px;
-    flex-wrap: wrap;
-  }
-  .player.profile { min-width: 74px; padding: 6px 8px; max-width: 110px; }
-  .turn-timer { width: 36px; height: 36px; top: -8px; right: -8px; }
+  .table-board[data-count="3"] .seat-right .player.profile { max-width: 100%; }
+  .player.profile { min-width: 0; padding: 6px 8px; max-width: 100%; gap: 6px; overflow: hidden; }
+  .profile-main { gap: 6px; }
+  .turn-timer { width: 36px; height: 36px; top: -8px; left: -8px; }
   .timer-text { font-size: 9px; }
   .player-name { font-size: 11px; max-width: 90px; }
   .avatar { width: 34px; height: 34px; font-size: 19px; }
   .card-count { font-size: 10px; }
-  .opponent-hand { max-width: 90px; gap: 2px; }
-  .card-back.mini { width: 16px; height: 24px; }
+  .opponent-hand { max-width: none; gap: 0; }
+  .card-back.mini { width: 22px; height: 32px; }
+  .opponent-hand .card-back.mini + .card-back.mini { margin-left: -12px; }
 
   .turn-label { font-size: 14px; padding: 3px 8px; }
   .piles { gap: 12px; }
@@ -2110,12 +2112,16 @@ body.app-body {
   .chain-label { font-size: 11px; padding: 3px 10px; }
   .next-btn { padding: 6px 12px; font-size: 12px; }
 
-  .hand-dock { padding: 6px 10px 4px; }
-  .your-profile { padding: 4px 10px; }
+  .hand-dock { padding: 6px 10px 4px; gap: 8px; }
+  .your-profile { padding: 4px 8px; }
+  .your-profile .player-name { max-width: 74px; }
+  .hand-header { gap: 0; padding: 0; }
   .your-profile .avatar { width: 30px; height: 30px; font-size: 17px; }
   .your-profile .player-name { font-size: 12px; }
   .hand-hint { display: none; }
   .hand-panel { gap: 6px; padding: 2px 2px 8px; min-height: calc(var(--card-h) + 14px); }
+  .hand-header { flex: 0 0 auto; }
+  .your-profile .profile-main { gap: 6px; }
   .action-buttons { padding: 6px 8px 8px; gap: 6px; }
   .action-btn { padding: 8px 14px; font-size: 12px; }
 
@@ -2130,6 +2136,24 @@ body.app-body {
   .howto-list li { font-size: 12px; }
   .fx-banner { font-size: 15px; padding: 8px 20px; top: 14%; }
   .float-pop { font-size: 22px; }
+}
+
+@media (max-width: 600px) {
+  /* Narrow screens: side-seat profiles sit above their cards to avoid clipping */
+  .seat-left .player.profile,
+  .seat-right .player.profile {
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+  }
+  .seat-left .profile-main,
+  .seat-right .profile-main { gap: 4px; }
+  .seat-left .opponent-hand,
+  .seat-right .opponent-hand { max-width: 100%; }
+  /* Compact own profile on the left of the cards so cards stay readable */
+  .your-profile { padding: 4px; }
+  .your-profile .player-meta { display: none; }
+  .your-profile .avatar { width: 36px; height: 36px; font-size: 20px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
