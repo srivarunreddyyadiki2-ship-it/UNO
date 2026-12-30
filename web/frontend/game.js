@@ -756,7 +756,7 @@ class UNOGame {
     const you = state.yourIndex;
     const others = [];
     for (let d = 1; d < n; d++) others.push((you + d) % n);
-    const positions = n === 4 ? ['right', 'top', 'left'] : n === 3 ? ['left', 'right'] : ['top'];
+    const positions = n === 4 ? ['top', 'left', 'right'] : n === 3 ? ['left', 'right'] : ['top'];
     others.forEach((idx, k) => {
       const zone = zones[positions[k]];
       if (!zone) return;
@@ -837,34 +837,36 @@ class UNOGame {
     }
     if (chips.children.length) div.appendChild(chips);
 
-    // Circular turn timer
-    const timer = document.createElement('div');
-    timer.className = 'turn-timer';
-    timer.dataset.playerIndex = idx;
-    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-    svg.setAttribute('class', 'timer-ring');
-    svg.setAttribute('viewBox', '0 0 36 36');
-    const bgCircle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
-    bgCircle.setAttribute('class', 'timer-bg');
-    bgCircle.setAttribute('cx', '18');
-    bgCircle.setAttribute('cy', '18');
-    bgCircle.setAttribute('r', '16');
-    const progressCircle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
-    progressCircle.setAttribute('class', 'timer-progress');
-    progressCircle.setAttribute('cx', '18');
-    progressCircle.setAttribute('cy', '18');
-    progressCircle.setAttribute('r', '16');
-    svg.appendChild(bgCircle);
-    svg.appendChild(progressCircle);
-    timer.appendChild(svg);
-    const text = document.createElement('span');
-    text.className = 'timer-text';
-    timer.appendChild(text);
-    if (idx === state.currentPlayerIndex && state.status === 'IN_PROGRESS') {
-      timer.classList.add('visible');
-      if (isYou) timer.classList.add('my-turn');
+    // Circular turn timer is shown beside my profile only on my turn.
+    if (isYou) {
+      const timer = document.createElement('div');
+      timer.className = 'turn-timer';
+      timer.dataset.playerIndex = idx;
+      const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      svg.setAttribute('class', 'timer-ring');
+      svg.setAttribute('viewBox', '0 0 36 36');
+      const bgCircle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+      bgCircle.setAttribute('class', 'timer-bg');
+      bgCircle.setAttribute('cx', '18');
+      bgCircle.setAttribute('cy', '18');
+      bgCircle.setAttribute('r', '16');
+      const progressCircle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+      progressCircle.setAttribute('class', 'timer-progress');
+      progressCircle.setAttribute('cx', '18');
+      progressCircle.setAttribute('cy', '18');
+      progressCircle.setAttribute('r', '16');
+      svg.appendChild(bgCircle);
+      svg.appendChild(progressCircle);
+      timer.appendChild(svg);
+      const text = document.createElement('span');
+      text.className = 'timer-text';
+      timer.appendChild(text);
+      if (idx === state.currentPlayerIndex && state.status === 'IN_PROGRESS') {
+        timer.classList.add('visible');
+        timer.classList.add('my-turn');
+      }
+      div.appendChild(timer);
     }
-    div.appendChild(timer);
 
     return div;
   }
@@ -910,19 +912,31 @@ class UNOGame {
   layoutHand(cardEls) {
     if (!cardEls || !cardEls.length) {
       this.handPanel.style.gap = '';
+      this.handPanel.style.minHeight = '';
       this.handPanel.classList.remove('scrollable');
       this.handPanel.classList.add('centered');
       return;
     }
     const n = cardEls.length;
     const baseW = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--card-w')) || 88;
-    const minW = 34;
-    const h = Math.round(baseW * 1.5);
+    const minW = 16;
+    const minGap = 2;
+    const panelW = this.handPanel.clientWidth || (window.innerWidth - 24);
+    const avail = Math.max(120, panelW - 8);
+    let gap = 10;
+    let cardW = baseW;
+    if (n * baseW + (n - 1) * gap > avail) {
+      gap = minGap;
+      cardW = Math.floor((avail - (n - 1) * gap) / n);
+      cardW = Math.max(minW, Math.min(baseW, cardW));
+    }
+    const h = Math.round(cardW * 1.5);
     cardEls.forEach((el) => {
-      el.style.setProperty('--card-w', `${baseW}px`);
+      el.style.setProperty('--card-w', `${cardW}px`);
       el.style.setProperty('--card-h', `${h}px`);
     });
-    this.handPanel.style.gap = '10px';
+    this.handPanel.style.gap = `${gap}px`;
+    this.handPanel.style.minHeight = `${h + 18}px`;
     this.handPanel.classList.add('centered');
     this.handPanel.classList.remove('scrollable');
   }
@@ -1037,7 +1051,7 @@ class UNOGame {
     const cardEl = this.createCardEl(card);
     if (key === this.lastTopCardKey) {
       cardEl.classList.add('no-anim');
-    } else if (this.lastStateType === 'card_played') {
+    } else if (this.lastStateType === 'card_played' || this.lastStateType === 'drawn_played') {
       cardEl.classList.add('slam');
     }
     this.lastTopCardKey = key;
@@ -1118,15 +1132,14 @@ class UNOGame {
         : '';
     }
 
-    // Update circular turn timers
+    // Update the circular turn timer (only shown on my turn).
     const timers = document.querySelectorAll('.turn-timer');
     const circumference = 2 * Math.PI * 16;
     timers.forEach((timer) => {
       const playerIdx = parseInt(timer.dataset.playerIndex);
-      if (playerIdx === state.currentPlayerIndex && state.status === 'IN_PROGRESS' && this.turnEndsAt) {
+      if (playerIdx === yourIndex && playerIdx === state.currentPlayerIndex && state.status === 'IN_PROGRESS' && this.turnEndsAt) {
         timer.classList.add('visible');
-        if (playerIdx === yourIndex) timer.classList.add('my-turn');
-        else timer.classList.remove('my-turn');
+        timer.classList.add('my-turn');
         const secs = Math.max(0, (this.turnEndsAt - Date.now()) / 1000);
         const total = state.turnSecondsLeft || 20;
         const progress = Math.min(1, secs / total);
