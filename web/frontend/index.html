@@ -37,6 +37,7 @@
           <a class="nav-icon-btn" href="/profile.html" aria-label="Profile" title="Profile">👤</a>
           <a class="nav-icon-btn" href="/settings.html" aria-label="Settings" title="Settings">⚙️</a>
           <button class="icon-btn sound-toggle" type="button" aria-label="Toggle sound" title="Sound on/off">🔊</button>
+          <button id="btnShareLink" class="icon-btn" type="button" aria-label="Share link" title="Copy link to play">🔗</button>
           <button id="btnExit" class="btn btn-ghost btn-sm" type="button">Exit</button>
         </div>
       </header>
@@ -183,6 +184,11 @@
           <button id="btnCopyCode" class="btn btn-glass btn-sm" type="button">Copy</button>
         </div>
         <p class="lobby-hint">Other players open this address, choose Join Room, and type the code.</p>
+        <div class="room-link-row">
+          <input id="shareLinkInput" class="room-link-input" type="text" readonly placeholder="Share link" aria-label="Share link">
+          <button id="btnCopyLink" class="btn btn-glass btn-sm" type="button">Copy Link</button>
+        </div>
+        <p class="lobby-hint" id="lobbyShareHint">Share this link with friends. Works on any device/network if the host is reachable (e.g., via cloudflared tunnel).</p>
         <div class="lobby-count-row">
           <span id="lobbyCount" class="lobby-count">0 / 4 players</span>
           <span id="lobbyMax" class="lobby-max"></span>

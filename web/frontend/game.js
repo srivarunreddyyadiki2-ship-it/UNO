@@ -150,6 +150,8 @@ class UNOGame {
     this.btnStartOnline = document.getElementById('btnStartOnline');
     this.btnLeaveLobby = document.getElementById('btnLeaveLobby');
     this.btnCopyCode = document.getElementById('btnCopyCode');
+    this.btnCopyLink = document.getElementById('btnCopyLink');
+    this.shareLinkInput = document.getElementById('shareLinkInput');
     this.gameScreen = document.getElementById('gameScreen');
     this.gameOverScreen = document.getElementById('gameOverScreen');
     this.tableBoard = document.getElementById('tableBoard');
@@ -221,6 +223,8 @@ class UNOGame {
     });
     document.getElementById('btnHowTo').addEventListener('click', () => this.openHowTo());
     document.getElementById('btnExit').addEventListener('click', () => window.close());
+    const btnShareLink = document.getElementById('btnShareLink');
+    if (btnShareLink) btnShareLink.addEventListener('click', () => this.copyHomeLink());
     document.getElementById('btnCloseHowTo').addEventListener('click', () => this.closeHowTo());
     document.getElementById('btnHowToPlay').addEventListener('click', () => {
       this.closeHowTo();
@@ -260,6 +264,7 @@ class UNOGame {
     });
     this.btnLeaveLobby.addEventListener('click', () => this.goToMainMenu());
     if (this.btnCopyCode) this.btnCopyCode.addEventListener('click', () => this.copyRoomCode());
+    if (this.btnCopyLink) this.btnCopyLink.addEventListener('click', () => this.copyShareLink());
 
     // Game buttons
     this.btnUno.addEventListener('click', () => this.declareUno());
@@ -588,6 +593,14 @@ class UNOGame {
 
   renderLobby() {
     this.roomCodeDisplay.textContent = this.roomCode || '------';
+    if (this.shareLinkInput) {
+      const code = this.roomCode || this.roomCodeDisplay.textContent;
+      if (code && code !== '------') {
+        this.shareLinkInput.value = `${window.location.origin}/index.html?mode=join&room=${code}`;
+      } else {
+        this.shareLinkInput.value = '';
+      }
+    }
     const max = this.lobbyMaxPlayers || this.maxPlayers || 4;
     if (this.lobbyCount) this.lobbyCount.textContent = `${this.lobbyNames.length} / ${max} players`;
     this.lobbyPlayersEl.innerHTML = '';
@@ -633,6 +646,23 @@ class UNOGame {
     }
   }
 
+  async copyHomeLink() {
+    const link = window.location.origin;
+    try {
+      await navigator.clipboard.writeText(link);
+      this.showNotification('Link copied. Share it with friends.');
+    } catch (e) {
+      const input = document.createElement('textarea');
+      input.value = link;
+      input.style.position = 'fixed';
+      input.style.opacity = '0';
+      document.body.appendChild(input);
+      input.select();
+      try { document.execCommand('copy'); this.showNotification('Link copied. Share it with friends.'); } catch (err) { this.showNotification(`Link: ${link}`); }
+      input.remove();
+    }
+  }
+
   async copyRoomCode() {
     const code = this.roomCode || this.roomCodeDisplay.textContent;
     if (!code || code === '------') return;
@@ -649,6 +679,26 @@ class UNOGame {
       try { document.execCommand('copy'); this.showNotification('Room code copied.'); } catch (err) { this.showNotification(`Room code: ${code}`); }
       input.remove();
     }
+  }
+
+  async copyShareLink() {
+    const code = this.roomCode || this.roomCodeDisplay.textContent;
+    if (!code || code === '------') return;
+    const link = `${window.location.origin}/index.html?mode=join&room=${code}`;
+    try {
+      await navigator.clipboard.writeText(link);
+      this.showNotification('Share link copied.');
+    } catch (e) {
+      const input = document.createElement('textarea');
+      input.value = link;
+      input.style.position = 'fixed';
+      input.style.opacity = '0';
+      document.body.appendChild(input);
+      input.select();
+      try { document.execCommand('copy'); this.showNotification('Share link copied.'); } catch (err) { this.showNotification(`Link: ${link}`); }
+      input.remove();
+    }
+    if (this.shareLinkInput) this.shareLinkInput.value = link;
   }
 
   showGameScreen() {

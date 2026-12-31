@@ -694,6 +694,27 @@ body.app-body {
   flex-wrap: wrap;
 }
 
+.room-link-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+}
+
+.room-link-input {
+  flex: 1 1 200px;
+  max-width: 420px;
+  padding: 8px 10px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  background: rgba(0, 0, 0, 0.35);
+  color: var(--text);
+  font-size: 13px;
+  font-family: monospace;
+}
+
 .room-code {
   display: inline-block;
   font-size: clamp(30px, 7vw, 44px);
