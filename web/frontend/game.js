@@ -936,6 +936,9 @@ class UNOGame {
       cardW = Math.max(minW, Math.min(baseW, cardW));
     }
     const h = Math.round(cardW * 1.5);
+    // Share the fitted hand card size so opponent card backs stay the same size.
+    document.documentElement.style.setProperty('--hand-card-w', `${cardW}px`);
+    document.documentElement.style.setProperty('--hand-card-h', `${h}px`);
     cardEls.forEach((el) => {
       el.style.setProperty('--card-w', `${cardW}px`);
       el.style.setProperty('--card-h', `${h}px`);

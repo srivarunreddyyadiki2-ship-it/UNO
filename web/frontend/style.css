@@ -30,8 +30,8 @@
   --radius-lg: 24px;
   --radius-xl: 32px;
 
-  --card-w: 120px;
-  --card-h: 180px;
+  --card-w: 150px;
+  --card-h: 225px;
   --pile-w: 108px;
   --pile-h: 162px;
 
@@ -1348,7 +1348,7 @@ body.app-body {
 }
 
 .opponent-hand .card-back.mini + .card-back.mini {
-  margin-left: -14px;
+  margin-left: calc(var(--hand-card-w, var(--card-w)) * -0.82);
 }
 
 .seat-top .player.profile,
@@ -1542,11 +1542,12 @@ body.app-body {
   font-size: calc(var(--card-w) * 0.22);
 }
 
+/* Opponent card backs match the size of the cards in my hand. */
 .card-back.mini {
-  width: 34px;
-  height: 50px;
-  border-radius: 5px;
-  border-width: 1px;
+  width: var(--hand-card-w, var(--card-w));
+  height: var(--hand-card-h, var(--card-h));
+  border-radius: 10px;
+  border-width: 2px;
   font-size: 0;
   flex: 0 0 auto;
 }
@@ -1571,7 +1572,7 @@ body.app-body {
   pointer-events: none;
 }
 
-.card-back.mini::before { inset: 2px; border-width: 1px; border-radius: 3px; }
+.card-back.mini::before { inset: 6px; border-width: 2px; border-radius: 7px; }
 
 .pile-card.card-back { border: none; }
 
@@ -2038,8 +2039,8 @@ body.app-body {
 /* ============================================================ Responsive */
 @media (max-width: 900px) {
   :root {
-    --card-w: 100px;
-    --card-h: 150px;
+    --card-w: 130px;
+    --card-h: 195px;
     --pile-w: 90px;
     --pile-h: 135px;
   }
@@ -2054,8 +2055,6 @@ body.app-body {
     grid-template-columns: minmax(70px, 1fr) minmax(160px, 1.5fr) minmax(70px, 1fr);
   }
   .player.profile { min-width: 86px; padding: 8px 10px; gap: 8px; }
-  .card-back.mini { width: 30px; height: 44px; }
-  .opponent-hand .card-back.mini + .card-back.mini { margin-left: -12px; }
   .turn-timer { width: 40px; height: 40px; }
   .player-name { font-size: 12px; max-width: 110px; }
   .avatar { width: 40px; height: 40px; font-size: 22px; }
@@ -2063,8 +2062,8 @@ body.app-body {
 
 @media (max-width: 600px), (max-height: 820px) {
   :root {
-    --card-w: 80px;
-    --card-h: 120px;
+    --card-w: 110px;
+    --card-h: 165px;
     --pile-w: 76px;
     --pile-h: 114px;
   }
@@ -2108,8 +2107,6 @@ body.app-body {
   .avatar { width: 34px; height: 34px; font-size: 19px; }
   .card-count { font-size: 10px; }
   .opponent-hand { max-width: none; gap: 0; }
-  .card-back.mini { width: 26px; height: 38px; }
-  .opponent-hand .card-back.mini + .card-back.mini { margin-left: -14px; }
 
   .turn-label { font-size: 14px; padding: 3px 8px; }
   .piles { gap: 12px; }
