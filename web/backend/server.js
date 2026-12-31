@@ -1,6 +1,7 @@
 const express = require('express');
 const http = require('http');
 const os = require('os');
+const crypto = require('crypto');
 const WebSocket = require('ws');
 const cors = require('cors');
 const db = require('./db');
@@ -19,6 +20,40 @@ app.use((req, res, next) => {
   next();
 });
 app.use(express.static('../frontend'));
+
+// REST API: Get a room voice message audio.
+app.get('/api/chat/voice/:roomCode/:voiceId', (req, res) => {
+  const room = getRoom(req.params.roomCode);
+  if (!room || !room.voices) return res.status(404).json({ error: 'Voice message not found' });
+  const voice = room.voices.get(req.params.voiceId);
+  if (!voice) return res.status(404).json({ error: 'Voice message not found' });
+  const buf = voice.buffer;
+  res.set('Content-Type', voice.mime || 'audio/webm');
+  res.set('Accept-Ranges', 'bytes');
+  const range = req.headers.range;
+  if (range) {
+    const match = /^bytes=(\d*)-(\d*)$/.exec(String(range).trim());
+    if (match) {
+      let start = match[1] === '' ? 0 : Number(match[1]);
+      let end = match[2] === '' ? buf.length - 1 : Number(match[2]);
+      if (!Number.isFinite(start) || !Number.isFinite(end)) return res.status(416).end();
+      if (match[1] === '' && match[2] !== '') {
+        // Suffix range: last N bytes.
+        start = Math.max(0, buf.length - end);
+        end = buf.length - 1;
+      }
+      start = Math.max(0, Math.min(start, buf.length - 1));
+      end = Math.max(start, Math.min(end, buf.length - 1));
+      const chunk = buf.subarray(start, end + 1);
+      res.status(206);
+      res.set('Content-Range', `bytes ${start}-${end}/${buf.length}`);
+      res.set('Content-Length', String(chunk.length));
+      return res.end(chunk);
+    }
+  }
+  res.set('Content-Length', String(buf.length));
+  res.end(buf);
+});
 
 // REST API: Create user
 app.post('/api/users', (req, res) => {
@@ -68,6 +103,14 @@ app.post('/api/games/:roomCode/join', (req, res) => {
 // room = { code, hostWs, players: [{ name, ws, isBot? }], clients: Map<ws, playerIndex>, game, isAI?, aiTimer? }
 // Player index is the seat in room.players and is stable while a game runs.
 const rooms = new Map();
+
+// Chat limits. Chat state lives on the room and is separate from game state.
+const CHAT_MAX_MESSAGES = 100;
+const CHAT_MAX_TEXT = 500;
+const VOICE_MAX_BYTES = 2 * 1024 * 1024;
+const VOICE_MAX_DURATION_MS = 30000;
+const VOICE_MAX_STORED = 60;
+const VOICE_ALLOWED_MIME = /^audio\/(webm|ogg|mp4|mpeg|wav|x-m4a)/i;
 
 // The AI sits at seat 1 in a 1 vs 1 game.
 const AI_INDEX = 1;
@@ -207,12 +250,126 @@ function broadcastState(room, extra = {}) {
   scheduleAI(room);
 }
 
+// Send one chat message to all connected players in the same room only.
+function broadcastChat(room, message) {
+  for (const ws of room.clients.keys()) {
+    send(ws, { type: 'chat_message', roomCode: room.code, message });
+  }
+}
+
+function pushChatMessage(room, message) {
+  if (!room.chat) room.chat = [];
+  room.chat.push(message);
+  while (room.chat.length > CHAT_MAX_MESSAGES) {
+    const old = room.chat.shift();
+    if (old && old.voiceId && room.voices) room.voices.delete(old.voiceId);
+  }
+  broadcastChat(room, message);
+}
+
+function handleChatMessage(ws, msg) {
+  const ctx = getContext(ws, msg.roomCode);
+  if (!ctx) return;
+  const { room, playerIndex } = ctx;
+  const rawText = typeof msg.text === 'string' ? msg.text : '';
+  const text = rawText.replace(/\r\n/g, '\n').trim();
+  if (!text) {
+    sendError(ws, 'Message cannot be empty.');
+    return;
+  }
+  if (text.length > CHAT_MAX_TEXT) {
+    sendError(ws, `Message is too long (max ${CHAT_MAX_TEXT} characters).`);
+    return;
+  }
+  const player = room.players[playerIndex];
+  const name = player && player.name ? player.name : 'Player';
+  pushChatMessage(room, {
+    id: crypto.randomUUID(),
+    kind: 'text',
+    from: playerIndex,
+    name,
+    text,
+    ts: Date.now()
+  });
+}
+
+function handleVoiceMeta(ws, msg) {
+  const ctx = getContext(ws, msg.roomCode);
+  if (!ctx) return;
+  const { room } = ctx;
+  const size = Number(msg.size);
+  const duration = Number(msg.duration);
+  const mime = typeof msg.mime === 'string' ? msg.mime.slice(0, 80) : '';
+  if (!Number.isFinite(size) || size <= 0 || size > VOICE_MAX_BYTES) {
+    sendError(ws, 'Voice message is too large.');
+    ws._pendingVoice = null;
+    return;
+  }
+  if (!Number.isFinite(duration) || duration <= 0 || duration > VOICE_MAX_DURATION_MS + 1000) {
+    sendError(ws, 'Voice message is too long.');
+    ws._pendingVoice = null;
+    return;
+  }
+  if (!VOICE_ALLOWED_MIME.test(mime)) {
+    sendError(ws, 'Voice message format is not supported.');
+    ws._pendingVoice = null;
+    return;
+  }
+  ws._pendingVoice = { roomCode: room.code, size: Math.round(size), duration: Math.round(duration), mime };
+}
+
+function handleVoiceBinary(ws, raw) {
+  const pending = ws._pendingVoice;
+  if (!pending) {
+    sendError(ws, 'Voice message was not expected.');
+    return;
+  }
+  ws._pendingVoice = null;
+  const room = getRoom(pending.roomCode);
+  if (!room || !room.clients.has(ws)) return;
+  const playerIndex = room.clients.get(ws);
+  const buffer = Buffer.isBuffer(raw) ? raw : Buffer.from(raw);
+  if (!buffer.length || buffer.length > VOICE_MAX_BYTES) {
+    sendError(ws, 'Voice message is too large.');
+    return;
+  }
+  if (!room.voices) room.voices = new Map();
+  const voiceId = crypto.randomUUID();
+  room.voices.set(voiceId, { buffer, mime: pending.mime, size: buffer.length, duration: pending.duration, createdAt: Date.now() });
+  while (room.voices.size > VOICE_MAX_STORED) {
+    const oldest = room.voices.keys().next().value;
+    room.voices.delete(oldest);
+  }
+  const player = room.players[playerIndex];
+  const name = player && player.name ? player.name : 'Player';
+  pushChatMessage(room, {
+    id: crypto.randomUUID(),
+    kind: 'voice',
+    voiceId,
+    from: playerIndex,
+    name,
+    ts: Date.now(),
+    duration: pending.duration,
+    mime: pending.mime,
+    size: buffer.length,
+    url: `/api/chat/voice/${room.code}/${voiceId}`
+  });
+}
+
 wss.on('connection', (ws, req) => {
   const remote = (req && req.socket && req.socket.remoteAddress) || 'unknown';
   console.log(`[ws] connected from ${remote}`);
-  ws.on('message', (raw) => {
+  ws.on('message', (raw, isBinary) => {
+    if (isBinary) {
+      try {
+        handleVoiceBinary(ws, raw);
+      } catch (e) {
+        sendError(ws, e.message);
+      }
+      return;
+    }
     try {
-      const msg = JSON.parse(raw);
+      const msg = JSON.parse(raw.toString());
       handleWsMessage(ws, msg);
     } catch (e) {
       sendError(ws, e.message);
@@ -225,6 +382,7 @@ wss.on('connection', (ws, req) => {
 });
 
 function handleDisconnect(ws) {
+  ws._pendingVoice = null;
   wsRoomMap.delete(ws);
   for (const [code, room] of rooms) {
     if (!room.clients.has(ws)) continue;
@@ -266,6 +424,14 @@ function handleDisconnect(ws) {
 
 function handleWsMessage(ws, msg) {
   switch (msg.type) {
+    case 'chat_message': {
+      handleChatMessage(ws, msg);
+      break;
+    }
+    case 'chat_voice_meta': {
+      handleVoiceMeta(ws, msg);
+      break;
+    }
     case 'create_room': {
       const roomCode = msg.roomCode ? String(msg.roomCode).trim().toUpperCase() : newRoomCode();
       if (rooms.has(roomCode)) {

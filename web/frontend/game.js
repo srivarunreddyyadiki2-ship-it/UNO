@@ -190,10 +190,13 @@ class UNOGame {
     this.previousStatus = null;
     this.wasMyTurn = false;
 
+    this.chat = new UNOChat(this);
+
     this.populateFloatingCards();
     this.init();
     window.addEventListener('resize', () => {
       if (this.state && Array.isArray(this.state.hand)) this.renderHand(this.state);
+      if (this.chat) this.chat.onResize();
     });
   }
 
@@ -468,7 +471,11 @@ class UNOGame {
         break;
       case 'player_left':
         if (msg.playerName) this.showNotification(`${msg.playerName} left the game.`);
+        if (msg.playerName && this.chat) this.chat.onPlayerLeft(msg.playerName);
         if (msg.state) this.applyState(msg.state, 'player_left');
+        break;
+      case 'chat_message':
+        if (this.chat) this.chat.onMessage(msg.message);
         break;
       case 'error':
         this.showNotification(msg.message || 'Server error');
@@ -628,10 +635,15 @@ class UNOGame {
     this.gameOverScreen.classList.remove('active');
     this.gameScreen.classList.add('active');
     if (this.roomChip) this.roomChip.textContent = this.roomCode || '------';
+    if (this.chat) {
+      this.chat.updateHeader();
+      if (this.chat.isOpen) this.chat.positionPanel();
+    }
   }
 
   goToMainMenu() {
     this.stopTimers();
+    if (this.chat) this.chat.shutdown();
     if (this.socket) {
       try { this.socket.close(); } catch (e) { /* ignore */ }
     }
@@ -640,6 +652,7 @@ class UNOGame {
 
   changePlayers() {
     this.stopTimers();
+    if (this.chat) this.chat.shutdown();
     if (this.socket) {
       try { this.socket.close(); } catch (e) { /* ignore */ }
     }
@@ -769,6 +782,7 @@ class UNOGame {
       this.yourProfile.innerHTML = '';
       this.yourProfile.appendChild(this.buildProfile(state, you, true));
     }
+    if (this.chat) this.chat.updateHeader(state.players);
   }
 
   buildProfile(state, idx, isYou) {
