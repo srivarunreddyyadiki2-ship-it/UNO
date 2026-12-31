@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#070b18">
+  <title>UNO - Settings</title>
+  <link rel="stylesheet" href="/style.css?v=13">
+  <script>
+    (function(){try{var s=JSON.parse(localStorage.getItem('uno_settings_v1')||'{}');var t=s.theme==='bright'?'theme-light':'';if(t){document.documentElement.classList.add(t);}}catch(e){}})();
+  </script>
+</head>
+<body class="app-body">
+  <div class="bg-fx" aria-hidden="true">
+    <span class="orb orb-1"></span>
+    <span class="orb orb-2"></span>
+    <span class="orb orb-3"></span>
+    <span class="bg-grid"></span>
+  </div>
+
+  <div class="container page-shell">
+    <header class="page-nav">
+      <div class="brand">
+        <span class="brand-card">U</span>
+        <span class="brand-text">UNO<small>NIGHT</small></span>
+      </div>
+      <h1 class="page-title">Settings</h1>
+      <button id="btnBackHome" class="btn btn-ghost btn-sm" type="button">← Back to Home</button>
+    </header>
+
+    <main class="page-main settings-page">
+      <!-- Sound Settings -->
+      <section class="glass page-card">
+        <h2 class="section-title">🔊 Sound Settings</h2>
+
+        <div class="setting-row">
+          <div class="setting-info">
+            <span class="setting-name">Game Music</span>
+            <span class="setting-desc">Background music during gameplay and home.</span>
+          </div>
+          <label class="switch"><input type="checkbox" id="musicEnabled"><span class="slider"></span></label>
+        </div>
+        <div class="setting-row">
+          <span class="setting-name">Music Volume</span>
+          <input type="range" id="musicVolume" min="0" max="100" class="vol-slider">
+          <span class="vol-value" id="musicVolumeVal">40</span>
+        </div>
+
+        <div class="setting-row">
+          <div class="setting-info">
+            <span class="setting-name">Playing Sounds</span>
+            <span class="setting-desc">Card play, draw, special cards, UNO, win/lose.</span>
+          </div>
+          <label class="switch"><input type="checkbox" id="sfxEnabled"><span class="slider"></span></label>
+        </div>
+        <div class="setting-row">
+          <span class="setting-name">SFX Volume</span>
+          <input type="range" id="sfxVolume" min="0" max="100" class="vol-slider">
+          <span class="vol-value" id="sfxVolumeVal">70</span>
+        </div>
+
+        <div class="setting-row">
+          <span class="setting-name">Master Volume</span>
+          <input type="range" id="masterVolume" min="0" max="100" class="vol-slider">
+          <span class="vol-value" id="masterVolumeVal">80</span>
+        </div>
+      </section>
+
+      <!-- Theme Settings -->
+      <section class="glass page-card">
+        <h2 class="section-title">🎨 Theme Settings</h2>
+        <div class="theme-cards">
+          <button id="themeDark" class="theme-card" type="button">
+            <span class="theme-preview dark-preview"></span>
+            <span class="theme-name">Dark Mode</span>
+            <span class="theme-desc">Dark gaming background with glowing effects.</span>
+          </button>
+          <button id="themeBright" class="theme-card" type="button">
+            <span class="theme-preview bright-preview"></span>
+            <span class="theme-name">Bright Mode</span>
+            <span class="theme-desc">Light gaming background with clear colors.</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Animation Settings -->
+      <section class="glass page-card">
+        <h2 class="section-title">✨ Animation Settings</h2>
+        <div class="setting-row">
+          <span class="setting-name">Animation Effects</span>
+          <label class="switch"><input type="checkbox" id="animations"><span class="slider"></span></label>
+        </div>
+        <div class="setting-row">
+          <span class="setting-name">Card Animations</span>
+          <label class="switch"><input type="checkbox" id="cardAnimations"><span class="slider"></span></label>
+        </div>
+        <div class="setting-row">
+          <span class="setting-name">Notification Sounds</span>
+          <label class="switch"><input type="checkbox" id="notificationSounds"><span class="slider"></span></label>
+        </div>
+      </section>
+
+      <!-- General -->
+      <section class="glass page-card">
+        <h2 class="section-title">⚙️ General Settings</h2>
+        <div class="page-actions">
+          <button id="btnReset" class="btn btn-ghost btn-sm" type="button">Reset to Default</button>
+          <button id="btnSave" class="btn btn-play btn-sm" type="button">Save Settings</button>
+          <button id="btnTestSound" class="btn btn-glass btn-sm" type="button">Test Sound</button>
+        </div>
+        <p id="settingsStatus" class="setup-mini-note"></p>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    (function(){try{applyTheme(getSettings());applyAnimations(getSettings());}catch(e){}})();
+  </script>
+  <script src="/storage.js?v=1"></script>
+  <script src="/music.js?v=1"></script>
+  <script src="/settings.js?v=1"></script>
+</body>
+</html>

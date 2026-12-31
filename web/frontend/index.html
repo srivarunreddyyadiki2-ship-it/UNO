@@ -6,6 +6,9 @@
   <meta name="theme-color" content="#070b18">
   <title>UNO - Premium Card Game</title>
   <link rel="stylesheet" href="/style.css?v=13">
+  <script>
+    (function(){try{var s=JSON.parse(localStorage.getItem('uno_settings_v1')||'{}');var t=s.theme==='bright'?'theme-light':'';if(t){document.documentElement.classList.add(t);}}catch(e){}})();
+  </script>
 </head>
 <body class="app-body">
   <!-- Animated background -->
@@ -31,6 +34,8 @@
           <a href="#rules">Rules</a>
         </nav>
         <div class="nav-actions">
+          <a class="nav-icon-btn" href="/profile.html" aria-label="Profile" title="Profile">👤</a>
+          <a class="nav-icon-btn" href="/settings.html" aria-label="Settings" title="Settings">⚙️</a>
           <button class="icon-btn sound-toggle" type="button" aria-label="Toggle sound" title="Sound on/off">🔊</button>
           <button id="btnExit" class="btn btn-ghost btn-sm" type="button">Exit</button>
         </div>
@@ -374,6 +379,8 @@
     <div id="confettiLayer" class="confetti-layer" aria-hidden="true"></div>
   </div>
 
+  <script src="/storage.js?v=1"></script>
+  <script src="/music.js?v=1"></script>
   <script src="/chat.js?v=1"></script>
   <script src="/game.js?v=11"></script>
 </body>

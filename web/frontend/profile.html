@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#070b18">
+  <title>UNO - Profile</title>
+  <link rel="stylesheet" href="/style.css?v=13">
+  <script>
+    (function(){try{var s=JSON.parse(localStorage.getItem('uno_settings_v1')||'{}');var t=s.theme==='bright'?'theme-light':'';if(t){document.documentElement.classList.add(t);}}catch(e){}})();
+  </script>
+</head>
+<body class="app-body">
+  <div class="bg-fx" aria-hidden="true">
+    <span class="orb orb-1"></span>
+    <span class="orb orb-2"></span>
+    <span class="orb orb-3"></span>
+    <span class="bg-grid"></span>
+  </div>
+
+  <div class="container page-shell">
+    <header class="page-nav">
+      <div class="brand">
+        <span class="brand-card">U</span>
+        <span class="brand-text">UNO<small>NIGHT</small></span>
+      </div>
+      <h1 class="page-title">Player Profile</h1>
+      <button id="btnBackHome" class="btn btn-ghost btn-sm" type="button">← Back to Home</button>
+    </header>
+
+    <main class="page-main profile-page">
+      <section class="glass page-card profile-hero">
+        <div class="profile-hero-row">
+          <div id="profileAvatar" class="profile-avatar-big">🦊</div>
+          <div class="profile-hero-info">
+            <div id="profileName" class="profile-name-big">Player</div>
+            <div id="profileRank" class="profile-rank-badge">🥉 Bronze</div>
+            <div id="profileLevel" class="profile-level">Level 1</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="glass page-card">
+        <h2 class="section-title">Statistics</h2>
+        <div class="stats-grid">
+          <div class="stat-box"><span class="stat-value" id="statPlayed">0</span><span class="stat-label">Games Played</span></div>
+          <div class="stat-box"><span class="stat-value" id="statWon">0</span><span class="stat-label">Games Won</span></div>
+          <div class="stat-box"><span class="stat-value" id="statLost">0</span><span class="stat-label">Games Lost</span></div>
+          <div class="stat-box"><span class="stat-value" id="statWinPct">0%</span><span class="stat-label">Win Rate</span></div>
+        </div>
+      </section>
+
+      <section class="glass page-card">
+        <h2 class="section-title">Customize Name</h2>
+        <label class="field-label" for="nameInput">Player name</label>
+        <input id="nameInput" type="text" maxlength="20" placeholder="Enter your name" autocomplete="off">
+        <p id="nameError" class="field-error" hidden></p>
+        <div class="page-actions">
+          <button id="btnSaveName" class="btn btn-play btn-sm" type="button">Save Changes</button>
+        </div>
+      </section>
+
+      <section class="glass page-card">
+        <h2 class="section-title">Choose Avatar</h2>
+        <div id="avatarGrid" class="avatar-grid"></div>
+        <div class="page-actions">
+          <button id="btnSaveAvatar" class="btn btn-play btn-sm" type="button">Save Avatar</button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="/storage.js?v=1"></script>
+  <script src="/music.js?v=1"></script>
+  <script src="/profile.js?v=1"></script>
+</body>
+</html>

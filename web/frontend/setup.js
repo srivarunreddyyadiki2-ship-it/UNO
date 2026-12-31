@@ -62,6 +62,19 @@ class PlayerSetup {
     this.nameInput.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' && !this.btnCreateRoom.disabled) this.createRoom();
     });
+    // Prefill name from saved profile if available
+    if (typeof getProfile === 'function') {
+      try {
+        const profile = getProfile();
+        if (profile && profile.name && !this.nameInput.value) {
+          this.nameInput.value = profile.name;
+        }
+        if (profile && profile.avatar) {
+          // update preview avatar to saved avatar
+          if (this.avatarPreview) this.avatarPreview.textContent = profile.avatar;
+        }
+      } catch (e) { /* ignore */ }
+    }
     this.updatePreview();
     this.updateButtons();
     this.nameInput.focus();
@@ -89,6 +102,9 @@ class PlayerSetup {
       showNotification('Enter your name first.');
       return;
     }
+    if (typeof saveProfile === 'function') {
+      try { const p = getProfile(); p.name = name; saveProfile(p); } catch (e) { /* ignore */ }
+    }
     window.location.href = `/index.html?mode=create&name=${encodeURIComponent(name)}&players=${this.maxPlayers}`;
   }
 
@@ -97,6 +113,9 @@ class PlayerSetup {
     if (!name) {
       showNotification('Enter your name first.');
       return;
+    }
+    if (typeof saveProfile === 'function') {
+      try { const p = getProfile(); p.name = name; saveProfile(p); } catch (e) { /* ignore */ }
     }
     window.location.href = `/index.html?mode=ai&name=${encodeURIComponent(name)}`;
   }
@@ -111,6 +130,9 @@ class PlayerSetup {
     if (code.length < 4) {
       showNotification('Enter the room code.');
       return;
+    }
+    if (typeof saveProfile === 'function') {
+      try { const p = getProfile(); p.name = name; saveProfile(p); } catch (e) { /* ignore */ }
     }
     window.location.href = `/index.html?mode=join&name=${encodeURIComponent(name)}&room=${encodeURIComponent(code)}`;
   }

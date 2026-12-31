@@ -40,15 +40,21 @@ class SoundFX {
   toggle() {
     this.enabled = !this.enabled;
     try { localStorage.setItem('uno_sound', this.enabled ? 'on' : 'off'); } catch (e) { /* ignore */ }
+    if (typeof saveSettings === 'function') {
+      try { const s = getSettings(); s.sfxEnabled = this.enabled; saveSettings(s); } catch (e) { /* ignore */ }
+    }
     if (this.enabled) this.unlock();
     return this.enabled;
   }
 
   tone(freq, duration, opts = {}) {
     if (!this.enabled) return;
+    const settingsVolume = (typeof effectiveVolume === 'function') ? effectiveVolume((typeof getSettings === 'function' ? getSettings() : null), 'sfx') : 1;
+    if (settingsVolume <= 0) return;
     this.unlock();
     if (!this.ctx) return;
     const { type = 'sine', volume = 0.08, slideTo = null, delay = 0 } = opts;
+    const scaledVolume = volume * settingsVolume;
     const start = this.ctx.currentTime + delay;
     try {
       const osc = this.ctx.createOscillator();
@@ -57,7 +63,7 @@ class SoundFX {
       osc.frequency.setValueAtTime(freq, start);
       if (slideTo) osc.frequency.exponentialRampToValueAtTime(Math.max(20, slideTo), start + duration);
       gain.gain.setValueAtTime(0.0001, start);
-      gain.gain.exponentialRampToValueAtTime(volume, start + 0.015);
+      gain.gain.exponentialRampToValueAtTime(scaledVolume, start + 0.015);
       gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
       osc.connect(gain);
       gain.connect(this.ctx.destination);
@@ -68,6 +74,11 @@ class SoundFX {
 
   play(name) {
     if (!this.enabled) return;
+    // Honor the notification sounds setting for alert-type cues.
+    try {
+      const s = (typeof getSettings === 'function') ? getSettings() : null;
+      if (s && s.notificationSounds === false && (name === 'turn' || name === 'uno' || name === 'win' || name === 'penalty')) return;
+    } catch (e) { /* ignore */ }
     switch (name) {
       case 'deal':
         this.tone(520, 0.05, { type: 'triangle', volume: 0.05 });
@@ -226,6 +237,11 @@ class UNOGame {
 
     // Sound switches and sound unlock on the first user action
     this.soundToggles = document.querySelectorAll('.sound-toggle');
+    // Sync saved sound settings from storage.js at startup
+    if (typeof getSettings === 'function') {
+      try { this.sound.enabled = !!getSettings().sfxEnabled; } catch (e) { /* ignore */ }
+      this.updateSoundButtons();
+    }
     this.soundToggles.forEach((btn) => {
       btn.addEventListener('click', () => {
         this.sound.toggle();
@@ -269,7 +285,13 @@ class UNOGame {
     const mode = params.get('mode');
     if (mode === 'create' || mode === 'join' || mode === 'ai') {
       this.mode = mode;
-      this.playerName = (params.get('name') || '').trim().slice(0, 20) || 'Player';
+      // Use saved profile name if no name in URL
+      this.playerName = (params.get('name') || '').trim().slice(0, 20);
+      if (!this.playerName) {
+        const savedProfile = getProfile();
+        this.playerName = savedProfile.name || 'Player';
+      }
+      this.playerName = this.playerName.slice(0, 20) || 'Player';
       this.roomCode = (params.get('room') || '').trim().toUpperCase();
       if (mode === 'create') {
         const requested = Number(params.get('players'));
@@ -760,6 +782,10 @@ class UNOGame {
     this.wasMyTurn = nowMyTurn;
 
     if (state.status === 'ROUND_OVER' && state.winner) {
+      // Record game result into guest profile
+      const winnerName = (state && state.winner && state.winner.name) ? state.winner.name : '';
+      const playerNames = (state && Array.isArray(state.players)) ? state.players.map((p) => (p && p.name) ? p.name : '') : [];
+      try { recordGameResult(winnerName, this.playerName, playerNames); } catch (e) { /* ignore */ }
       this.showGameOver(state.winner.name, state);
     }
   }
